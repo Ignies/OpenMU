@@ -199,6 +199,20 @@ public class StarSmithCombatTest
     }
 
     /// <summary>
+    /// A wound never bleeds harder a second than the hit that opened it: 2% of a huge monster's HP would be uncapped.
+    /// </summary>
+    [Test]
+    public async Task BleedIsCappedByTheOpeningHitAsync()
+    {
+        await using var attacker = await PlayerAsync().ConfigureAwait(false);
+        var (target, _, _) = Monster(max: 10_000_000);
+        Wear(attacker, StarSmithEffectKind.Bleed, 0.1f);
+        this._rolls.Enqueue(0.05);
+        await this._combat.AfterHitAsync(attacker, target.Object, null, Hit(500)).ConfigureAwait(false);
+        Assert.That(this._procs.Single(p => p.Kind == StarSmithEffectKind.Bleed).Value, Is.EqualTo(500));
+    }
+
+    /// <summary>
     /// Vampire heals and Mana Thief restores a share of the damage; against a player the PvP value (half) counts.
     /// </summary>
     [Test]

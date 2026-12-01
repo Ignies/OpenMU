@@ -591,7 +591,8 @@ public sealed class StarSmithCombat
 
         if (Worn(smith, StarSmithEffectKind.Bleed, pvp) is > 0 and var bleed && this.Roll() < bleed)
         {
-            var perSecond = target.Attributes[Stats.MaximumHealth] * 0.02f;
+            // Never harder a second than the hit that opened it: 2% of a huge monster's HP would be uncapped.
+            var perSecond = Math.Min(target.Attributes[Stats.MaximumHealth] * 0.02f, damage);
             await AddEffectAsync(target, new StarSmithDotEffect(Definition(smith, WoundEffect), TimeSpan.FromSeconds(4), smith, target, perSecond, false, Stats.IsBleeding)).ConfigureAwait(false);
             await this.Send(new StarSmithProc(StarSmithEffectKind.Bleed, smith, target, (int)perSecond, 0, target.Position, 4000)).ConfigureAwait(false);
         }

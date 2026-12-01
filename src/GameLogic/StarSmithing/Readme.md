@@ -998,7 +998,7 @@ world (7b-1's switch); every other category here is on.
 | 46 | `venomBite` | 1 | % | 10 | split | a hit poisons for x% of its damage over 5 s, up to 3 stacks summed (effect 0x37) |
 | 47 | `frostbite` | 1 | % | 20 | split | a hit slows movement by x% for 2 s (effect 0x38) |
 | 48 | `thunderclap` | 1 | % | 8 | split | x% chance the hit chains to the 2 nearest other monsters within 3 tiles of the target for half its damage |
-| 49 | `bleed` | 1 | % | 10 | split | x% chance of a wound: 2% of the target's maximum HP a second for 4 s (effect 0x4A) |
+| 49 | `bleed` | 1 | % | 10 | split | x% chance of a wound: 2% of the target's maximum HP a second, at most the opening hit's damage, for 4 s (effect 0x4A) |
 | 50 | `sundering` | 1 | % | 10 | split | a hit lowers the target's defence by x% for 4 s (effect 0x4D, `InnovationDefDecrement`) |
 | 51 | `vampire` | 1 | % | 3 | split | heals x% of the damage dealt |
 | 52 | `manaThief` | 1 | % | 3 | split | restores x% of the damage dealt as mana |
