@@ -21,9 +21,12 @@ internal class StarSmithRecipesDataTest
 {
     private const string UpdateTypeName = "MUnique.OpenMU.Persistence.Initialization.Updates.AddStarSmithRecipesUpdatePlugIn, MUnique.OpenMU.Persistence.Initialization";
 
-    private static readonly string[] Names = ["The Serpent", "Twin Fangs", "Ember Ring", "Storm Spine", "Wyrm Coil", "Aegis Weave", "Bulwark Knot", "Featherfall", "Tempest Pinions", "Heart of Embers", "Circle of Tides", "Fire", "Poison", "Frost", "Storm", "Shadow", "Light", "Blood", "Earth", "Water", "Wind", "Arcane", "Nature", "Gold", "Silver", "Obsidian", "Jade", "Crimson Steel", "Starlight", "Prism", "Chroma", "Pearl", "Bronze", "Strength", "Agility", "Vitality", "Energy", "Command", "The Whole", "Lifeblood", "Wellspring", "Fortitude", "Stamina", "Bulwark", "Swiftness", "Keen Edge", "Brilliance", "Twinstrike", "Piercing", "Wrath", "Aegis", "Mirror", "Frugality", "Fleetfoot", "Prosperity", "Treasure", "Wisdom", "Smith's Eye"];
+    private static readonly string[] Names = ["The Serpent", "Twin Fangs", "Ember Ring", "Storm Spine", "Wyrm Coil", "Aegis Weave", "Bulwark Knot", "Featherfall", "Tempest Pinions", "Heart of Embers", "Circle of Tides", "Fire", "Poison", "Frost", "Storm", "Shadow", "Light", "Blood", "Earth", "Water", "Wind", "Arcane", "Nature", "Gold", "Silver", "Obsidian", "Jade", "Crimson Steel", "Starlight", "Prism", "Chroma", "Pearl", "Bronze", "Strength", "Agility", "Vitality", "Energy", "Command", "The Whole", "Lifeblood", "Wellspring", "Fortitude", "Stamina", "Bulwark", "Swiftness", "Keen Edge", "Brilliance", "Twinstrike", "Piercing", "Wrath", "Ember Bite", "Venom Bite", "Frostbite", "Thunderclap", "Bleed", "Sundering", "Vampire", "Mana Thief", "Executioner", "Giantslayer", "Aegis", "Mirror", "Thorns", "Ward", "Evasion", "Renewal", "Shieldwell", "Last Stand", "Unshaken", "Phoenix", "Stoneskin", "Cleanse", "Quickening", "Frugality", "Echo", "Overcharge", "Splinter", "Momentum", "Blink", "Nova", "Meteor", "Lightning Call", "Haste", "Second Wind", "Time Slip", "Veil", "Retribution", "Overflow", "Rally", "Fleetfoot", "Prosperity", "Treasure", "Wisdom", "Ruud", "Lucky Strike", "Smith's Eye"];
 
-    private static readonly int[] EffectNumbers = [228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 255, 256, 268, 305, 310, 311, 312, 315];
+    private static readonly int[] EffectNumbers = [228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 272, 274, 276, 277, 279, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 305, 310, 311, 312, 313, 314, 315];
+
+    /// <summary>The effect constellations of PR 7b-1, the rest are 7b-2's.</summary>
+    private static readonly int[] WornEffectNumbers = [228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 255, 256, 268, 305, 310, 311, 312, 315];
 
     /// <summary>
     /// The default recipes: the design's five weapon shapes, then armour, wings, a pendant and a ring, every one made
@@ -202,6 +205,37 @@ internal class StarSmithRecipesDataTest
             Assert.That(stored.Recipes.Single(r => r.Number == 244).Effect, Is.Null);
             Assert.That(stored.Recipes.Single(r => r.Number == 228).Effect!.Kind, Is.EqualTo(StarSmithEffectKind.Strength));
             Assert.That(stored.EffectSwitches.Stats && !stored.EffectSwitches.Control, Is.True, "the default switches");
+        });
+    }
+
+    /// <summary>
+    /// The PR 7b-2 update adds the event constellations to a world that has 7b-1's; the operator's recipes stay.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task EventEffectsUpdateAddsTheEventConstellationsAsync()
+    {
+        var (context, gameConfiguration) = await CreateSeason6ConfigurationAsync().ConfigureAwait(false);
+        using var _ = context;
+        var smithing = PlugIn(gameConfiguration);
+        var old = Configuration(gameConfiguration);
+        old.Recipes = StarSmithingConfiguration.DefaultRecipes().Where(r => r.Effect is null || WornEffectNumbers.Contains(r.Number)).ToList();
+        old.Recipes.Add(new StarSmithRecipe { Number = 279, Name = "Own blink", Look = StarSmithLook.Storm });
+        smithing.SetConfiguration(old, null);
+
+        var type = Type.GetType("MUnique.OpenMU.Persistence.Initialization.Updates.AddStarSmithEventEffectsUpdatePlugIn, MUnique.OpenMU.Persistence.Initialization");
+        Assert.That(type, Is.Not.Null, "The update AddStarSmithEventEffectsUpdatePlugIn is missing.");
+        var update = (UpdatePlugInBase)Activator.CreateInstance(type!)!;
+        Assert.That(update.IsMandatory, Is.True);
+        await update.ApplyUpdateAsync(context, gameConfiguration).ConfigureAwait(false);
+
+        var stored = Configuration(gameConfiguration);
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored.Recipes.Select(r => r.Number), Is.EqualTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22)).Concat(EffectNumbers).Select(n => (short)n)));
+            Assert.That(stored.Recipes.Single(r => r.Number == 279).Name, Is.EqualTo("Own blink"), "never overwritten");
+            Assert.That(stored.Recipes.Single(r => r.Number == 245).Effect!.Kind, Is.EqualTo(StarSmithEffectKind.EmberBite));
+            Assert.That(stored.EffectSwitches.Triggers, Is.False, "triggers stay off");
         });
     }
 

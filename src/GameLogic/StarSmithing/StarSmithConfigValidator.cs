@@ -14,7 +14,7 @@ using System.Text;
 public static class StarSmithConfigValidator
 {
     /// <summary>The most recipes.</summary>
-    public const int MaximumRecipes = 64;
+    public const int MaximumRecipes = 160;
 
     /// <summary>The most ingredients of a recipe.</summary>
     public const int MaximumIngredients = 40;

@@ -122,6 +122,11 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         }
 
         var hitInfo = await attacker.CalculateDamageAsync(this, skill, isCombo, damageFactor).ConfigureAwait(false);
+        var starSmithCombat = attacker is Player smith ? StarSmithing.StarSmithCombat.Of(smith.GameContext) : null;
+        if (starSmithCombat is not null)
+        {
+            hitInfo = await starSmithCombat.BeforeHitAsync(attacker, this, skill, hitInfo).ConfigureAwait(false);
+        }
 
         if (skill?.Skill is not { } attackSkill || attackSkill.DamageType != DamageType.Fenrir)
         {
@@ -129,6 +134,10 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         }
 
         await this.HitAsync(hitInfo, attacker, skill?.Skill, isFinalStreakHit).ConfigureAwait(false);
+        if (starSmithCombat is not null)
+        {
+            await starSmithCombat.AfterHitAsync(attacker, this, skill, hitInfo).ConfigureAwait(false);
+        }
 
         if (hitInfo.HealthDamage > 0)
         {
@@ -471,6 +480,15 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         }
 
         var (generatedItems, droppedMoney) = await this._dropGenerator.GenerateItemDropsAsync(this.Definition, exp, killer).ConfigureAwait(false);
+        if (StarSmithing.StarSmithCombat.Of(killer.GameContext) is { } starSmithCombat && starSmithCombat.RollsLuckyStrike(killer))
+        {
+            // Lucky Strike: the drop rolls again and its jewels drop too.
+            var (again, _) = await this._dropGenerator.GenerateItemDropsAsync(this.Definition, exp, killer).ConfigureAwait(false);
+            var jewels = again.Where(StarSmithing.StarSmithCombat.IsJewel).ToList();
+            generatedItems = generatedItems.Concat(jewels).ToList();
+            await starSmithCombat.LuckyStrikeAsync(killer, this, jewels.Count, this.Position).ConfigureAwait(false);
+        }
+
         if (droppedMoney > 0)
         {
             await this.HandleMoneyDropAsync(ZenSinksFeaturePlugIn.ScaleMoneyDrop(killer.GameContext, droppedMoney.Value), killer, experienceShares).ConfigureAwait(false);

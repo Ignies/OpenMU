@@ -380,6 +380,13 @@ public class StarSmithGeometryTest
             points[geometry.Placements - 1] = points[0];
         }
 
+        // A long figure that leaves the box is moved back in, centred (the ushort coordinates would wrap).
+        if (points.Any(p => p.X is < 0 or > 1 || p.Y is < 0 or > 1))
+        {
+            var (dx, dy) = (0.5 - ((points.Min(p => p.X) + points.Max(p => p.X)) / 2), 0.5 - ((points.Min(p => p.Y) + points.Max(p => p.Y)) / 2));
+            points = points.Select(p => (p.X + dx, p.Y + dy)).ToList();
+        }
+
         return points.Select(p => new StarSmithPoint((ushort)Math.Round(p.X * 65535), (ushort)Math.Round(p.Y * 65535))).ToList();
     }
 

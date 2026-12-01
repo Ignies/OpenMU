@@ -183,6 +183,15 @@ public class MagicEffectsList : AsyncDisposable
             return;
         }
 
+        // Cleanse, Unshaken and Retribution of Star Smithing.
+        if (this._owner is Player player
+            && StarSmithing.StarSmithCombat.Of(player.GameContext) is { } starSmithCombat
+            && !await starSmithCombat.OnEffectAddingAsync(player, effect).ConfigureAwait(false))
+        {
+            await effect.DisposeAsync().ConfigureAwait(false);
+            return;
+        }
+
         bool added = false;
         lock (this._sync)
         {
@@ -320,7 +329,7 @@ public class MagicEffectsList : AsyncDisposable
     }
 
     private static bool IsVisible(MagicEffect effect)
-        => effect.Id is < InvisibleEffectStartIndex or > InvisibleEffectEndIndex;
+        => effect.Id is < InvisibleEffectStartIndex or (> InvisibleEffectEndIndex and < StarSmithing.StarSmithCombat.HasteEffect);
 
     private async ValueTask OnEffectTimeOutAsync(MagicEffect effect)
     {

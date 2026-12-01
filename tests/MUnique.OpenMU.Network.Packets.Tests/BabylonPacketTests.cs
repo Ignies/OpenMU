@@ -1455,6 +1455,52 @@ public class PacketStructureTests
     }
 
     /// <summary>
+    /// Tests the packet size calculation for StarSmithEffectProc.
+    /// </summary>
+    [Test]
+    public void StarSmithEffectProc_PacketSizeValidation()
+    {
+        // Fixed-length packet validation
+        const int expectedLength = 18;
+        var actualLength = StarSmithEffectProcRef.Length;
+        
+        Assert.That(actualLength, Is.EqualTo(expectedLength), 
+            "Packet length mismatch: declared length does not match calculated size");
+        
+        // Validate field 'Kind' boundary
+        Assert.That(4 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Kind' exceeds packet boundary");
+        
+        // Validate field 'Count' boundary
+        Assert.That(5 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Count' exceeds packet boundary");
+        
+        // Validate field 'SourceId' boundary
+        Assert.That(6 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'SourceId' exceeds packet boundary");
+        
+        // Validate field 'TargetId' boundary
+        Assert.That(8 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'TargetId' exceeds packet boundary");
+        
+        // Validate field 'Value' boundary
+        Assert.That(10 + 4, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Value' exceeds packet boundary");
+        
+        // Validate field 'X' boundary
+        Assert.That(14 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'X' exceeds packet boundary");
+        
+        // Validate field 'Y' boundary
+        Assert.That(15 + 1, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Y' exceeds packet boundary");
+        
+        // Validate field 'DurationMs' boundary
+        Assert.That(16 + 2, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'DurationMs' exceeds packet boundary");
+    }
+
+    /// <summary>
     /// Tests the packet size calculation for EliteZones.
     /// </summary>
     [Test]

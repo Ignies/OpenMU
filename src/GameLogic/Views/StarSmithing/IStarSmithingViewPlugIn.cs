@@ -75,4 +75,10 @@ public interface IStarSmithingViewPlugIn : IViewPlugIn
     /// <param name="total">How many recipes the world has.</param>
     /// <param name="found">The rows, found ones first.</param>
     ValueTask SendGuidebookAsync(int total, IReadOnlyList<StarSmithGuidebookEntry> found);
+
+    /// <summary>
+    /// Shows an event effect that fired (EE AB, Readme.md "PR 7b-2 contract"), so the client plays its visuals.
+    /// </summary>
+    /// <param name="proc">The proc.</param>
+    ValueTask SendEffectProcAsync(StarSmithProc proc);
 }

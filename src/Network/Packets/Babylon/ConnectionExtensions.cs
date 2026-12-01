@@ -507,6 +507,48 @@ public static class ConnectionExtensions
     }
 
     /// <summary>
+    /// Sends a <see cref="StarSmithEffectProc" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="kind">The effect kind, the catalogue number.</param>
+    /// <param name="count">Stacks, foes or 0, by kind.</param>
+    /// <param name="sourceId">The wearer's object id.</param>
+    /// <param name="targetId">The other object's id; 0xFFFF none.</param>
+    /// <param name="value">The value, by kind (damage, healing, percent x100, a skill or effect number).</param>
+    /// <param name="x">The x of the kind's point.</param>
+    /// <param name="y">The y of the kind's point.</param>
+    /// <param name="durationMs">The duration in ms; 0 none.</param>
+    /// <remarks>
+    /// Is sent by the server when: A worn constellation effect fired on a hit or an event (StarSmithing/Readme.md, PR 7b-2): to the wearer and the players who see the wearer, a few number-only kinds to the wearer alone.
+    /// Causes reaction on client side: The client plays the effect's visuals and sounds and shows its number.
+    /// </remarks>
+    public static async ValueTask SendStarSmithEffectProcAsync(this IConnection? connection, byte @kind, byte @count, ushort @sourceId, ushort @targetId, uint @value, byte @x, byte @y, ushort @durationMs)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = StarSmithEffectProcRef.Length;
+            var packet = new StarSmithEffectProcRef(connection.Output.GetSpan(length)[..length]);
+            packet.Kind = @kind;
+            packet.Count = @count;
+            packet.SourceId = @sourceId;
+            packet.TargetId = @targetId;
+            packet.Value = @value;
+            packet.X = @x;
+            packet.Y = @y;
+            packet.DurationMs = @durationMs;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Sends a <see cref="FieldBossState" /> to this connection.
     /// </summary>
     /// <param name="connection">The connection.</param>

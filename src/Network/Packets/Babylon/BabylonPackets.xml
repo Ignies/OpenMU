@@ -1642,6 +1642,66 @@
       </Fields>
     </Packet>
     <Packet>
+      <HeaderType>C1HeaderWithSubCode</HeaderType>
+      <Code>EE</Code>
+      <SubCode>AB</SubCode>
+      <Name>StarSmithEffectProc</Name>
+      <Length>18</Length>
+      <Direction>ServerToClient</Direction>
+      <SentWhen>A worn constellation effect fired on a hit or an event (StarSmithing/Readme.md, PR 7b-2): to the wearer and the players who see the wearer, a few number-only kinds to the wearer alone.</SentWhen>
+      <CausedReaction>The client plays the effect's visuals and sounds and shows its number.</CausedReaction>
+      <Fields>
+        <Field>
+          <Index>4</Index>
+          <Type>Byte</Type>
+          <Name>Kind</Name>
+          <Description>The effect kind, the catalogue number.</Description>
+        </Field>
+        <Field>
+          <Index>5</Index>
+          <Type>Byte</Type>
+          <Name>Count</Name>
+          <Description>Stacks, foes or 0, by kind.</Description>
+        </Field>
+        <Field>
+          <Index>6</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>SourceId</Name>
+          <Description>The wearer's object id.</Description>
+        </Field>
+        <Field>
+          <Index>8</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>TargetId</Name>
+          <Description>The other object's id; 0xFFFF none.</Description>
+        </Field>
+        <Field>
+          <Index>10</Index>
+          <Type>IntegerLittleEndian</Type>
+          <Name>Value</Name>
+          <Description>The value, by kind (damage, healing, percent x100, a skill or effect number).</Description>
+        </Field>
+        <Field>
+          <Index>14</Index>
+          <Type>Byte</Type>
+          <Name>X</Name>
+          <Description>The x of the kind's point.</Description>
+        </Field>
+        <Field>
+          <Index>15</Index>
+          <Type>Byte</Type>
+          <Name>Y</Name>
+          <Description>The y of the kind's point.</Description>
+        </Field>
+        <Field>
+          <Index>16</Index>
+          <Type>ShortLittleEndian</Type>
+          <Name>DurationMs</Name>
+          <Description>The duration in ms; 0 none.</Description>
+        </Field>
+      </Fields>
+    </Packet>
+    <Packet>
       <HeaderType>C2HeaderWithSubCode</HeaderType>
       <Code>EE</Code>
       <SubCode>A0</SubCode>

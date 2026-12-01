@@ -1051,6 +1051,9 @@ is off.
 - The feature plug-in's `IAttackableGotKilledPlugIn` (Lightning Call, Haste, Second Wind, Rally) and
   `IAttackableMovedPlugIn` (Stoneskin's stillness); `AttackableNpcBase.DropItemAsync` (Lucky Strike); `AddRuudAsync`
   (Ruud); the monsters' target choice skips a player hidden by Veil (`Stats.IsHiddenFromMonsters`).
+- Haste and Veil are timed effects 500 and 501 on the wearer; `MagicEffectsList` keeps numbers from 500 up unseen by
+  clients (EE AB shows them). The debuffs use the numbers the client knows: burn 0x4B, venom 0x37, slow 0x38, wound
+  0x4A, sunder 0x4D, freeze 0x39.
 
 ### Limits
 
