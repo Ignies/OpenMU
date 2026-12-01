@@ -1011,6 +1011,11 @@ public class Stats
     public static AttributeDefinition StarSmithDamageReceiveDecrementPvp { get; } = new(new Guid("5E1A2C3D-7B6F-4E21-9C4A-2D8F1B3E6A02"), "Star Smith Damage Absorbed (PvP)", "The share of damage from players that smithed boosts absorb, as a factor.");
 
     /// <summary>
+    /// Gets the Star Smithing experience increase of Smith's Eye (StarSmithing/Readme.md, PR 7b-1), a factor (0.15 = +15 %).
+    /// </summary>
+    public static AttributeDefinition StarSmithExperienceIncrease { get; } = new(new Guid("5E1A2C3D-7B6F-4E21-9C4A-2D8F1B3E6A03"), "Star Smith Experience Increase", "The Star Smithing experience increase of worn constellations, as a factor.");
+
+    /// <summary>
     /// Gets the defense base attribute definition.
     /// </summary>
     /// <remarks>

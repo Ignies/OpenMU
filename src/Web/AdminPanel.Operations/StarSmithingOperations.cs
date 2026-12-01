@@ -126,6 +126,16 @@ public sealed class StarSmithingOperations(IPersistenceContextProvider persisten
             ["config"] = StarSmithConfigJson.Write(smithing),
             ["ceilings"] = ceilings,
             ["stats"] = new JsonArray(Enum.GetValues<StarSmithBoostStat>().Select(s => (JsonNode)StarSmithConfigJson.Name(s)).ToArray()),
+            ["effects"] = new JsonArray(StarSmithEffects.All.OrderBy(d => d.Kind).Select(d => (JsonNode)new JsonObject
+            {
+                ["kind"] = StarSmithConfigJson.Name(d.Kind),
+                ["byte"] = (int)d.Kind,
+                ["category"] = StarSmithConfigJson.Name(d.Category),
+                ["unit"] = d.Flat ? "flat" : "percent",
+                ["value"] = d.Value,
+                ["ceiling"] = d.Ceiling,
+                ["pvp"] = StarSmithConfigJson.Name(d.Pvp),
+            }).ToArray()),
             ["items"] = new JsonArray(config.Items
                 .Where(i => used.Contains(((byte)i.Group, i.Number)))
                 .OrderBy(i => i.Group).ThenBy(i => i.Number)
@@ -148,8 +158,8 @@ public sealed class StarSmithingOperations(IPersistenceContextProvider persisten
     public async ValueTask<JsonObject> SetConfigAsync(string config, bool apply, string? confirmationToken, CancellationToken cancellationToken)
     {
         var actor = await AdminChangeExecution.RequireAsync(executor, settings, AdminRoles.Operator, cancellationToken).ConfigureAwait(false);
-        var (recipes, balance, readErrors) = StarSmithConfigJson.Read(config);
-        if (readErrors.Count > 0 && recipes is null && balance is null)
+        var (recipes, balance, switches, readErrors) = StarSmithConfigJson.Read(config);
+        if (readErrors.Count > 0 && recipes is null && balance is null && switches is null)
         {
             throw Refusal(readErrors);
         }
@@ -169,8 +179,10 @@ public sealed class StarSmithingOperations(IPersistenceContextProvider persisten
         var settingsNow = Read(plugin) ?? new StarSmithingConfiguration();
         var recipesBefore = settingsNow.Recipes.Count;
         var balanceBefore = JsonSerializer.Serialize(settingsNow.Balance);
+        var switchesBefore = JsonSerializer.Serialize(settingsNow.EffectSwitches);
         settingsNow.Recipes = recipes ?? settingsNow.Recipes;
         settingsNow.Balance = balance ?? settingsNow.Balance;
+        settingsNow.EffectSwitches = switches ?? settingsNow.EffectSwitches ?? new StarSmithEffectSwitches();
         var errors = readErrors
             .Concat(StarSmithConfigValidator.Validate(settingsNow, (group, number) => gameConfig.Items.Any(i => i.Group == group && i.Number == number)))
             .GroupBy(e => e.Field)
@@ -188,6 +200,7 @@ public sealed class StarSmithingOperations(IPersistenceContextProvider persisten
             ["recipesBefore"] = recipesBefore,
             ["recipesAfter"] = settingsNow.Recipes.Count,
             ["balanceChanged"] = balanceBefore != JsonSerializer.Serialize(settingsNow.Balance),
+            ["switchesChanged"] = switchesBefore != JsonSerializer.Serialize(settingsNow.EffectSwitches),
         };
         return await AdminChangeExecution.RunAsync(
             executor,

@@ -13,4 +13,8 @@ using MUnique.OpenMU.GameLogic.ItemCustomization;
 /// <param name="ObjectId">The object id, as asked.</param>
 /// <param name="Slot">The slot of the item.</param>
 /// <param name="Customization">The customisation.</param>
-public record ItemCustomizationEntryData(ItemCustomizationStorage Storage, ushort ObjectId, byte Slot, DataModel.Entities.ItemCustomization Customization);
+public record ItemCustomizationEntryData(ItemCustomizationStorage Storage, ushort ObjectId, byte Slot, DataModel.Entities.ItemCustomization Customization)
+{
+    /// <summary>Gets the effects of the item's constellation layers, in their order (Star Smithing PR 7b-1); empty while Star Smithing is off.</summary>
+    public IReadOnlyList<MUnique.OpenMU.GameLogic.StarSmithing.StarSmithLayerEffect> Effects { get; init; } = [];
+}

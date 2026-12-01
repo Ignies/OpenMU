@@ -136,7 +136,11 @@ public sealed class StarSmithingOperationsTests
         Assert.That(status, Is.EqualTo(200), body.ToJsonString());
         var result = body["result"]!;
         var recipes = result["config"]!["recipes"]!.AsArray();
-        Assert.That(recipes, Has.Count.EqualTo(33));
+        Assert.That(recipes, Has.Count.EqualTo(58));
+        Assert.That(recipes[33]!["effect"]!.ToJsonString(), Is.EqualTo("""{"kind":"strength","value":6}"""), "PR 7b-1");
+        Assert.That(result["config"]!["effectSwitches"]!["control"]!.GetValue<bool>(), Is.False);
+        Assert.That(result["effects"]!.AsArray().Select(e => e!["kind"]!.GetValue<string>()), Has.Member("smithsEye"));
+        Assert.That(result["effects"]![0]!.ToJsonString(), Is.EqualTo("""{"kind":"strength","byte":28,"category":"stats","unit":"percent","value":6,"ceiling":18,"pvp":"self"}"""));
         Assert.That(recipes[11]!["look"]!.GetValue<string>(), Is.EqualTo("fire"));
         Assert.That(recipes[11]!["geometry"]!["turns"]!.AsArray().Select(t => t!.GetValue<double>()), Is.EqualTo(new[] { 120.0, 120.0 }));
         Assert.That(recipes[11]!["geometry"]!["extension"]!["turn"]!.GetValue<double>(), Is.EqualTo(-90));

@@ -33,6 +33,9 @@ public class ItemCustomizationBabylonPlugIn : IItemCustomizationViewPlugIn
     /// <summary>The bytes of one boost in EE 36: the stat and its value times 100.</summary>
     private const int BoostBytes = 5;
 
+    /// <summary>The bytes of one layer's effect in EE 36 (PR 7b-1): kind, flags, the PvE and PvP values times 100.</summary>
+    private const int EffectBytes = 10;
+
     private readonly RemotePlayer _player;
 
     /// <summary>
@@ -97,6 +100,15 @@ public class ItemCustomizationBabylonPlugIn : IItemCustomizationViewPlugIn
             }
 
             packet.LayerCount = (byte)MUnique.OpenMU.GameServer.RemoteView.StarSmithing.StarSmithWire.WriteLayers(packet.Layers, StarSmithLayers.Parse(entry.Customization.Layers));
+            for (var i = 0; i < Math.Min(entry.Effects.Count, StarSmithSlots.Maximum); i++)
+            {
+                var at = packet.Effects[(i * EffectBytes)..];
+                at[0] = (byte)entry.Effects[i].Kind;
+                at[1] = (byte)(entry.Effects[i].Active ? 1 : 0);
+                BinaryPrimitives.WriteInt32LittleEndian(at[2..], entry.Effects[i].Pve);
+                BinaryPrimitives.WriteInt32LittleEndian(at[6..], entry.Effects[i].Pvp);
+            }
+
             return size;
         }
 

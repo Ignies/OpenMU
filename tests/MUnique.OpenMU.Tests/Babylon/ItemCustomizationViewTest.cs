@@ -107,8 +107,8 @@ public class ItemCustomizationViewTest
         await new ItemCustomizationBabylonPlugIn(player).SendDetailAsync(new ItemCustomizationEntryData(ItemCustomizationStorage.Inventory, 0x0200, 12, smithed)).ConfigureAwait(false);
 
         var bytes = output.ToArray();
-        Assert.That(bytes, Has.Length.EqualTo(600));
-        Assert.That(bytes.Take(3), Is.EqualTo(new byte[] { 0xC2, 0x02, 0x58 }));
+        Assert.That(bytes, Has.Length.EqualTo(640));
+        Assert.That(bytes.Take(3), Is.EqualTo(new byte[] { 0xC2, 0x02, 0x80 }));
         Assert.That(bytes.Skip(433).Take(18).ToArray(), Is.EqualTo(new byte[] { 40, 0, 2, 0, 0x71, 0x02, 0, 0, 2, 0x30, 0x75, 0, 0, 0, 0, 0, 0, 0 }));
 
         var (other, list) = CastleSiegeRemoteViewTestHelper.CreatePlayer(GameServer.BabylonClient.Version);
@@ -130,7 +130,7 @@ public class ItemCustomizationViewTest
         var bytes = output.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.That(bytes, Has.Length.EqualTo(600));
+            Assert.That(bytes, Has.Length.EqualTo(640));
             Assert.That(bytes[451], Is.EqualTo(2));
             Assert.That(bytes[452..470], Is.EqualTo(new byte[] { 101, 0, 5, 1, 3, 1, 0, 2, 0, 0x2C, 1, 4, 0, 5, 0, 0x58, 2, 0 }));
             Assert.That(bytes[489..495], Is.EqualTo(new byte[] { 113, 0, 1, 13, 4, 10 }));
@@ -140,5 +140,30 @@ public class ItemCustomizationViewTest
         var (other, list) = CastleSiegeRemoteViewTestHelper.CreatePlayer(GameServer.BabylonClient.Version);
         await new ItemCustomizationBabylonPlugIn(other).SendCustomizationsAsync([new ItemCustomizationEntryData(ItemCustomizationStorage.Inventory, 0x0200, 12, smithed)]).ConfigureAwait(false);
         Assert.That(new ItemCustomizationsRef(list.ToArray())[0].Flags, Is.EqualTo((byte)64));
+    }
+
+    /// <summary>
+    /// Star Smithing PR 7b-1: EE 36 grows to 640 bytes with each layer's effect at 600, 4 x 10 (kind, flags, the value
+    /// against monsters and against players, x100).
+    /// </summary>
+    [Test]
+    public async ValueTask TheDetailCarriesTheEffectsAsync()
+    {
+        var smithed = new DataModel.Entities.ItemCustomization { Rarity = 5, Version = 2, Layers = "101:5:1:1,2,300,4,5,600;244:5:0:10,10,20,10,20,20" };
+        var entry = new ItemCustomizationEntryData(ItemCustomizationStorage.Inventory, 0x0200, 12, smithed)
+        {
+            Effects = [default, new GameLogic.StarSmithing.StarSmithLayerEffect(GameLogic.StarSmithing.StarSmithEffectKind.Wrath, true, 720, 360)],
+        };
+        var (player, output) = CastleSiegeRemoteViewTestHelper.CreatePlayer(GameServer.BabylonClient.Version);
+        await new ItemCustomizationBabylonPlugIn(player).SendDetailAsync(entry).ConfigureAwait(false);
+
+        var bytes = output.ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(bytes, Has.Length.EqualTo(640));
+            Assert.That(bytes[600..610], Is.All.EqualTo(0), "a looks layer has no effect");
+            Assert.That(bytes[610..620], Is.EqualTo(new byte[] { 44, 1, 0xD0, 0x02, 0, 0, 0x68, 0x01, 0, 0 }));
+            Assert.That(bytes[620..], Is.All.EqualTo(0));
+        });
     }
 }

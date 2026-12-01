@@ -859,8 +859,9 @@ Control, Summoning, Movement 106-109, Ruud 113, Lucky Strike 114) needs hit, eve
 
 `StarSmithingConfiguration.EffectSwitches`: one flag per category, `stats`, `offence`, `defence`, `skills`,
 `movement`, `fortune` (on by default), `triggers`, `control`, `summoning` (off by default, for 7b-2). A category off
-keeps the layers' looks and drops their effects. The switch is read with each pool's cap, so turning one off empties
-its pools at once. Category bytes: 0 stats, 1 offence, 2 defence, 3 skills, 4 movement, 5 fortune, 6 triggers,
+keeps the layers' looks and drops their effects. The switch is read with each pool's cap and when an item's power-ups
+are made, so an off category adds nothing from the next recount of the wearer's attributes (an equip, a map entry, a
+seal). Category bytes: 0 stats, 1 offence, 2 defence, 3 skills, 4 movement, 5 fortune, 6 triggers,
 7 control, 8 summoning.
 
 ### Default effect constellations
@@ -950,4 +951,9 @@ A recipe gains `effect` (null or absent: none); the bridge's config gains `effec
   ceiling (fields `recipes[i].effect.kind`, `recipes[i].effect.value`). At load a recipe with a bad effect is dropped.
 - `smithing.config` also answers `"effects": [{ "kind", "byte", "category", "unit", "value", "ceiling", "pvp" }]`
   (the table above) for the editor; `smithing.setConfig` takes `effectSwitches` like `recipes` and `balance` (left
-  out: kept).
+  out: kept), and its preview's change says `switchesChanged`.
+
+Code: `StarSmithEffectKind`, `StarSmithEffectCategory`, `StarSmithEffect`, `StarSmithEffects` (the table, scaling, targets),
+`StarSmithEffectTable` (a world's effects and caps), `StarSmithEffectSwitches`, `StarSmithLayerBook`, the factory
+`StarSmithItemPowerUpFactory`; the update `AddStarSmithEffectsUpdatePlugIn`. Tests: `StarSmithEffectsTest`,
+`StarSmithGuidebookTest` (effect row, Smith's Eye), `ItemCustomizationViewTest` (EE 36), `StarSmithRecipesDataTest`.

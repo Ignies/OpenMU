@@ -89,7 +89,10 @@ public class ItemCustomizationFeaturePlugIn : IFeaturePlugIn, IDisabledByDefault
         var customizations = await this.GetAsync(player, [itemId]).ConfigureAwait(false);
         if (customizations.TryGetValue(itemId, out var customization))
         {
-            var entry = new ItemCustomizationEntryData(storage, objectId, slot, customization);
+            var entry = new ItemCustomizationEntryData(storage, objectId, slot, customization)
+            {
+                Effects = StarSmithing.StarSmithingFeaturePlugIn.Get(player.GameContext)?.Effects.Of(StarSmithing.StarSmithLayers.Parse(customization.Layers)) ?? [],
+            };
             await player.InvokeViewPlugInAsync<IItemCustomizationViewPlugIn>(p => p.SendDetailAsync(entry)).ConfigureAwait(false);
         }
     }

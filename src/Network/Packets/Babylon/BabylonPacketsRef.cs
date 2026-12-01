@@ -4969,7 +4969,7 @@ public readonly ref struct ItemCustomizationDetailRef
     /// <summary>
     /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
     /// </summary>
-    public static int Length => 600;
+    public static int Length => 640;
 
     /// <summary>
     /// Gets the header of this packet.
@@ -5061,6 +5061,14 @@ public readonly ref struct ItemCustomizationDetailRef
     public Span<byte> Layers
     {
         get => this._data.Slice(452, 148);
+    }
+
+    /// <summary>
+    /// Gets or sets the layers' effects (Star Smithing PR 7b-1), 4 x 10 bytes in the order of the layers: kind (0 none), flags (1 in effect), the value against monsters and against players (times 100, 32-bit little endian each); unused zero.
+    /// </summary>
+    public Span<byte> Effects
+    {
+        get => this._data.Slice(600, 40);
     }
 
     /// <summary>

@@ -50,6 +50,9 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
     /// <summary>The configuration already checked by <see cref="StarSmithConfigValidator.Sanitize"/>.</summary>
     private StarSmithingConfiguration? _checked;
 
+    /// <summary>The effect table and the configuration it was made of.</summary>
+    private (StarSmithingConfiguration Of, StarSmithEffectTable Table)? _effects;
+
     /// <summary>
     /// Gets or sets the configuration.
     /// </summary>
@@ -95,6 +98,22 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
     /// <summary>Gets the balance tables the boosts in play are capped by.</summary>
     public StarSmithBalance Balance => this.Settings.Balance;
 
+    /// <summary>Gets the world's effects the worn layers give (Readme.md "PR 7b-1 contract"), made once per configuration.</summary>
+    public StarSmithEffectTable Effects
+    {
+        get
+        {
+            var settings = this.Settings;
+            if (this._effects is not { } cached || !ReferenceEquals(cached.Of, settings))
+            {
+                cached = (settings, StarSmithEffectTable.From(settings));
+                this._effects = cached;
+            }
+
+            return cached.Table;
+        }
+    }
+
     /// <inheritdoc />
     public object CreateDefaultConfig() => new StarSmithingConfiguration();
 
@@ -106,9 +125,15 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
     /// <param name="item">The item.</param>
     /// <param name="itemId">The item's persistent id.</param>
     /// <param name="boosts">The boosts; none takes them out.</param>
-    internal static void ApplyBoosts(Player player, Item? item, Guid itemId, IReadOnlyList<StarSmithBoost> boosts)
+    /// <param name="layers">The layers (PR 7b-1); null keeps the ones booked.</param>
+    internal static void ApplyBoosts(Player player, Item? item, Guid itemId, IReadOnlyList<StarSmithBoost> boosts, IReadOnlyList<StarSmithLayer>? layers = null)
     {
         StarSmithBoostBook.Set(itemId, boosts);
+        if (layers is not null)
+        {
+            StarSmithLayerBook.Set(itemId, layers);
+        }
+
         if (item is null || player.Attributes is not { } attributes || player.Inventory?.EquippedItems.Contains(item) != true)
         {
             return;
@@ -140,11 +165,11 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
         }
 
         var records = (await player.PersistenceContext.GetItemCustomizationsAsync(items.Select(i => i.Id).ToList()).ConfigureAwait(false))
-            .Where(r => !string.IsNullOrEmpty(r.Boosts))
+            .Where(r => !string.IsNullOrEmpty(r.Boosts) || !string.IsNullOrEmpty(r.Layers))
             .ToDictionary(r => r.ItemId);
         foreach (var (item, id) in items.Where(i => records.ContainsKey(i.Id)))
         {
-            ApplyBoosts(player, item, id, StarSmithBoosts.Parse(records[id].Boosts));
+            ApplyBoosts(player, item, id, StarSmithBoosts.Parse(records[id].Boosts), StarSmithLayers.Parse(records[id].Layers));
         }
     }
 

@@ -34,6 +34,9 @@ public readonly record struct StarSmithGuidebookEntry(StarSmithGuidebookEntryKin
     /// <summary>Gets a found constellation's look (PR 7a).</summary>
     public StarSmithLook Look { get; init; }
 
+    /// <summary>Gets a found constellation's effect at Virulent (PR 7b-1); null when it has none.</summary>
+    public StarSmithEffectInfo? Effect { get; init; }
+
     /// <summary>Gets, per stat, the range of the outcomes the smith has seen of a found recipe; empty for a sealed row.</summary>
     public IReadOnlyList<StarSmithBoostSeen> BoostsSeen { get; init; } = [];
 

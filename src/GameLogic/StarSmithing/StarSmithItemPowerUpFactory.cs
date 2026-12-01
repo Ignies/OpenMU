@@ -10,21 +10,29 @@ using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.Persistence;
 
 /// <summary>
-/// The power-up factory decorator of smithed boosts (Readme.md "PR 6 contract", "Boosts in play"). A worn item's
-/// boosts, each clamped to its per-item cap, go into a pool attribute per stat and context; one capped element per pool
-/// feeds the real attribute, so the sum over all worn items never passes the total cap, whichever item came first, and
-/// is recounted when one comes off. Caps are clamped to the code ceilings. While Star Smithing is off nothing is added.
+/// The power-up factory decorator of smithed boosts (Readme.md "PR 6 contract", "Boosts in play") and of the layers'
+/// effects (Readme.md "PR 7b-1 contract"). A worn item's boosts and effects, each clamped to its per-item cap, go into
+/// a pool attribute per stat or kind and context; one capped element per pool feeds the real attribute, so the sum over
+/// all worn items never passes the total cap, whichever item came first, and is recounted when one comes off. Caps are
+/// clamped to the code ceilings. While Star Smithing is off nothing is added.
 /// </summary>
 /// <param name="inner">The factory it decorates.</param>
 /// <param name="balance">The balance tables, or null while Star Smithing is off.</param>
-public sealed class StarSmithItemPowerUpFactory(IItemPowerUpFactory inner, Func<StarSmithBalance?> balance) : IItemPowerUpFactory
+/// <param name="effects">The world's effects, or null while Star Smithing is off.</param>
+public sealed class StarSmithItemPowerUpFactory(IItemPowerUpFactory inner, Func<StarSmithBalance?> balance, Func<StarSmithEffectTable?>? effects = null) : IItemPowerUpFactory
 {
     private static readonly StarSmithBoostStat[] AllStats = Enum.GetValues<StarSmithBoostStat>();
 
     /// <summary>The pools: per stat, against monsters (index 0) and against players (index 1).</summary>
     private static readonly AttributeDefinition[,] Pools = CreatePools();
 
+    /// <summary>The effect pools: per kind (its byte), against monsters (index 0) and against players (index 1).</summary>
+    private static readonly AttributeDefinition[,] EffectPools = CreateEffectPools();
+
     private static readonly ConditionalWeakTable<AttributeSystem, object> Bridged = new();
+
+    /// <summary>The effect kinds already fed into each attribute system.</summary>
+    private static readonly ConditionalWeakTable<AttributeSystem, HashSet<StarSmithEffectKind>> BridgedEffects = new();
 
     /// <inheritdoc />
     public IEnumerable<PowerUpWrapper> GetPowerUps(Item item, AttributeSystem attributeSystem)
@@ -34,23 +42,33 @@ public sealed class StarSmithItemPowerUpFactory(IItemPowerUpFactory inner, Func<
             yield return powerUp;
         }
 
-        if (balance() is not { } table
-            || item.Durability <= 0
+        if (item.Durability <= 0
             || !InventoryConstants.IsEquippedSlot(item.ItemSlot)
-            || item is not IIdentifiable { Id: var id }
-            || StarSmithBoostBook.Get(id) is not { Count: > 0 } boosts)
+            || item is not IIdentifiable { Id: var id })
         {
             yield break;
         }
 
-        this.Bridge(attributeSystem);
-        foreach (var boost in boosts)
+        if (balance() is { } table && StarSmithBoostBook.Get(id) is { Count: > 0 } boosts)
         {
-            var value = boost.Value / 100.0;
-            yield return new PowerUpWrapper(new ConstantElement((float)Math.Clamp(value, 0, table.PerItem(boost.Stat, pvp: false))), Pools[(int)boost.Stat, 0], attributeSystem);
-            if (StarSmithBalance.HasPvpValue(boost.Stat))
+            this.Bridge(attributeSystem);
+            foreach (var boost in boosts)
             {
-                yield return new PowerUpWrapper(new ConstantElement((float)Math.Clamp(value, 0, table.PerItem(boost.Stat, pvp: true))), Pools[(int)boost.Stat, 1], attributeSystem);
+                var value = boost.Value / 100.0;
+                yield return new PowerUpWrapper(new ConstantElement((float)Math.Clamp(value, 0, table.PerItem(boost.Stat, pvp: false))), Pools[(int)boost.Stat, 0], attributeSystem);
+                if (StarSmithBalance.HasPvpValue(boost.Stat))
+                {
+                    yield return new PowerUpWrapper(new ConstantElement((float)Math.Clamp(value, 0, table.PerItem(boost.Stat, pvp: true))), Pools[(int)boost.Stat, 1], attributeSystem);
+                }
+            }
+        }
+
+        if (effects?.Invoke() is { } effectTable && StarSmithLayerBook.Get(id) is { Count: > 0 } layers)
+        {
+            foreach (var ((kind, pvp), sum) in Sums(effectTable, layers))
+            {
+                this.BridgeEffect(attributeSystem, kind);
+                yield return new PowerUpWrapper(new ConstantElement((float)Math.Clamp(sum, 0, effectTable.PerItem(kind, pvp))), EffectPools[(int)kind, pvp ? 1 : 0], attributeSystem);
             }
         }
     }
@@ -58,6 +76,28 @@ public sealed class StarSmithItemPowerUpFactory(IItemPowerUpFactory inner, Func<
     /// <inheritdoc />
     public IEnumerable<PowerUpWrapper> GetSetPowerUps(IEnumerable<Item> equippedItems, AttributeSystem attributeSystem, GameConfiguration gameConfiguration)
         => inner.GetSetPowerUps(equippedItems, attributeSystem, gameConfiguration);
+
+    /// <summary>
+    /// Per kind and context, the sum of an item's layers whose effect is on.
+    /// </summary>
+    private static Dictionary<(StarSmithEffectKind Kind, bool Pvp), double> Sums(StarSmithEffectTable table, IReadOnlyList<StarSmithLayer> layers)
+    {
+        var sums = new Dictionary<(StarSmithEffectKind Kind, bool Pvp), double>();
+        foreach (var layer in layers)
+        {
+            if (table.EffectOf(layer.Number) is not { } effect || !table.IsOn(effect.Kind))
+            {
+                continue;
+            }
+
+            foreach (var pvp in StarSmithEffects.Contexts(effect.Kind))
+            {
+                sums[(effect.Kind, pvp)] = sums.GetValueOrDefault((effect.Kind, pvp)) + table.ValueOf(effect, layer.Tier, pvp);
+            }
+        }
+
+        return sums;
+    }
 
     /// <summary>
     /// The attribute a pool feeds, how its value maps, and how it aggregates.
@@ -89,6 +129,21 @@ public sealed class StarSmithItemPowerUpFactory(IItemPowerUpFactory inner, Func<
         return pools;
     }
 
+    private static AttributeDefinition[,] CreateEffectPools()
+    {
+        var pools = new AttributeDefinition[byte.MaxValue + 1, 2];
+        foreach (var definition in StarSmithEffects.All)
+        {
+            for (var pvp = 0; pvp < 2; pvp++)
+            {
+                var index = ((int)definition.Kind * 2) + pvp;
+                pools[(int)definition.Kind, pvp] = new AttributeDefinition(new Guid($"5E1A2C3D-7B6F-4E21-9C4A-2D8F1B3E8{index:X3}"), $"Star Smith {definition.Kind} effect pool ({(pvp == 0 ? "PvE" : "PvP")})", "The constellation effects of the worn items before the total cap.");
+            }
+        }
+
+        return pools;
+    }
+
     /// <summary>
     /// Feeds each pool into its attribute through the total cap, once per attribute system.
     /// </summary>
@@ -111,6 +166,30 @@ public sealed class StarSmithItemPowerUpFactory(IItemPowerUpFactory inner, Func<
                 var (target, map, type) = TargetOf(stat, pvp);
                 var pool = attributeSystem.GetOrCreateAttribute(Pools[(int)stat, pvp ? 1 : 0]);
                 attributeSystem.AddElement(new CappedElement(pool, () => balance()?.Total(stat, pvp) ?? 0, map, type), target);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Feeds a kind's pools into its attributes through the total cap, once per attribute system and kind, so only the
+    /// attributes of kinds actually worn get an element.
+    /// </summary>
+    private void BridgeEffect(AttributeSystem attributeSystem, StarSmithEffectKind kind)
+    {
+        lock (BridgedEffects)
+        {
+            if (!BridgedEffects.GetValue(attributeSystem, _ => []).Add(kind))
+            {
+                return;
+            }
+        }
+
+        foreach (var pvp in StarSmithEffects.Contexts(kind))
+        {
+            var pool = attributeSystem.GetOrCreateAttribute(EffectPools[(int)kind, pvp ? 1 : 0]);
+            foreach (var (target, map, type) in StarSmithEffects.TargetsOf(kind, pvp))
+            {
+                attributeSystem.AddElement(new CappedElement(pool, () => effects?.Invoke()?.Total(kind, pvp) ?? 0, map, type), target);
             }
         }
     }
