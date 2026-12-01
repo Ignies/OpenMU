@@ -1519,6 +1519,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Chat relay.
+        /// </summary>
+        public static string ChatRelayPlugIn_Name {
+            get {
+                return ResourceManager.GetString("ChatRelayPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hands a delivered normal chat line to a relay a server add-on sets.
+        /// </summary>
+        public static string ChatRelayPlugIn_Description {
+            get {
+                return ResourceManager.GetString("ChatRelayPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Notice about the chat bridge.
         /// </summary>
         public static string GuildChatBridgeNoticePlugIn_Name {

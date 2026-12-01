@@ -1839,6 +1839,12 @@
   <data name="GameEventPublisherConfiguration_PublishChatMessages_Name" xml:space="preserve">
     <value>Publish guild, alliance and world chat</value>
   </data>
+  <data name="ChatRelayPlugIn_Name" xml:space="preserve">
+    <value>Chat relay</value>
+  </data>
+  <data name="ChatRelayPlugIn_Description" xml:space="preserve">
+    <value>Hands a delivered normal chat line to a relay a server add-on sets, e.g. to show it to the players who see the speaker over a map seam. Private lines (whisper, party, guild, alliance, gens) are never handed on.</value>
+  </data>
   <data name="GuildChatBridgeNoticePlugIn_Name" xml:space="preserve">
     <value>Notice about the chat bridge</value>
   </data>
