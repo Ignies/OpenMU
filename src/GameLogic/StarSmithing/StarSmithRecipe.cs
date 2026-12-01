@@ -46,6 +46,9 @@ public class StarSmithRecipe
     /// <summary>Gets or sets the look its layer gives an item (none for the boost recipes).</summary>
     public StarSmithLook Look { get; set; }
 
+    /// <summary>Gets or sets the effect its layer gives while worn (PR 7b-1), or null.</summary>
+    public StarSmithEffect? Effect { get; set; }
+
     /// <summary>Gets or sets what a failure does to the item.</summary>
     public StarSmithOnFail OnFail { get; set; }
 

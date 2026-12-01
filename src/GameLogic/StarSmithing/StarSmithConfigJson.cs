@@ -30,14 +30,15 @@ public static class StarSmithConfigJson
     {
         ["recipes"] = new JsonArray(config.Recipes.Select(r => (JsonNode)WriteRecipe(r)).ToArray()),
         ["balance"] = WriteBalance(config.Balance),
+        ["effectSwitches"] = WriteSwitches(config.EffectSwitches ?? new StarSmithEffectSwitches()),
     };
 
     /// <summary>
-    /// Reads <c>{recipes?, balance?}</c>; a part left out is null.
+    /// Reads <c>{recipes?, balance?, effectSwitches?}</c>; a part left out is null.
     /// </summary>
     /// <param name="json">The JSON text.</param>
     /// <returns>The recipes and the balance read, and the fields that could not be read.</returns>
-    public static (List<StarSmithRecipe>? Recipes, StarSmithBalance? Balance, IReadOnlyList<StarSmithConfigError> Errors) Read(string json)
+    public static (List<StarSmithRecipe>? Recipes, StarSmithBalance? Balance, StarSmithEffectSwitches? Switches, IReadOnlyList<StarSmithConfigError> Errors) Read(string json)
     {
         var errors = new List<StarSmithConfigError>();
         JsonObject? root;
@@ -53,7 +54,7 @@ public static class StarSmithConfigJson
         if (root is null)
         {
             errors.Add(new("config", "The configuration must be a JSON object."));
-            return (null, null, errors);
+            return (null, null, null, errors);
         }
 
         var reader = new Reader(errors);
@@ -66,7 +67,8 @@ public static class StarSmithConfigJson
         }
 
         var balance = root["balance"] is { } balanceNode ? reader.Balance(balanceNode, "balance") : null;
-        return (recipes, balance, errors);
+        var switches = root["effectSwitches"] is { } switchesNode ? reader.Switches(switchesNode, "effectSwitches") : null;
+        return (recipes, balance, switches, errors);
     }
 
     /// <summary>
@@ -97,6 +99,7 @@ public static class StarSmithConfigJson
         ["onFail"] = Name(r.OnFail),
         ["risky"] = r.Risky,
         ["look"] = Name(r.Look),
+        ["effect"] = r.Effect is not { } effect ? null : new JsonObject { ["kind"] = Name(effect.Kind), ["value"] = effect.Value },
         ["geometry"] = r.Geometry is not { } g ? null : new JsonObject
         {
             ["nodes"] = g.Nodes,
@@ -113,6 +116,17 @@ public static class StarSmithConfigJson
             ["boosts"] = new JsonArray(o.Boosts.Select(b => (JsonNode)new JsonObject { ["stat"] = Name(b.Stat), ["min"] = b.Minimum, ["max"] = b.Maximum }).ToArray()),
         }).ToArray()),
     };
+
+    private static JsonObject WriteSwitches(StarSmithEffectSwitches switches)
+    {
+        var json = new JsonObject();
+        foreach (var category in System.Enum.GetValues<StarSmithEffectCategory>())
+        {
+            json[Name(category)] = switches.IsOn(category);
+        }
+
+        return json;
+    }
 
     private static JsonObject WriteBalance(StarSmithBalance b)
     {
@@ -182,6 +196,7 @@ public static class StarSmithConfigJson
                 OnFail = this.Choice(o, "onFail", at, StarSmithOnFail.IngredientsLost),
                 Risky = this.Bool(o, "risky", at),
                 Look = this.Choice(o, "look", at, StarSmithLook.None),
+                Effect = o["effect"] is JsonObject effect ? new StarSmithEffect { Kind = this.Choice(effect, "kind", $"{at}.effect", StarSmithEffectKind.None), Value = this.Number(effect, "value", $"{at}.effect", 0) } : null,
                 Geometry = o["geometry"] is JsonObject g ? new StarSmithGeometry
                 {
                     Nodes = this.Int(g, "nodes", $"{at}.geometry", 0, 0, 64),
@@ -242,6 +257,30 @@ public static class StarSmithConfigJson
             }
 
             return balance;
+        }
+
+        public StarSmithEffectSwitches Switches(JsonNode node, string at)
+        {
+            var switches = new StarSmithEffectSwitches();
+            if (node is not JsonObject o)
+            {
+                return this.Fail<StarSmithEffectSwitches>(at, "The switches by category.");
+            }
+
+            foreach (var (name, _) in o)
+            {
+                var category = System.Enum.GetValues<StarSmithEffectCategory>().Where(c => Name(c) == name).Cast<StarSmithEffectCategory?>().FirstOrDefault();
+                if (category is null)
+                {
+                    errors.Add(new($"{at}.{name}", "Not a category."));
+                }
+                else
+                {
+                    switches.Set(category.Value, this.Bool(o, name, at));
+                }
+            }
+
+            return switches;
         }
 
         public int IntOf(JsonNode? node, string at, int fallback, int minimum = int.MinValue, int maximum = int.MaxValue)

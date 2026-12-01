@@ -792,6 +792,12 @@
   <data name="AddStarSmithConstellationsUpdatePlugIn_Description" xml:space="preserve">
     <value>This update adds the 22 looks constellations of Star Smithing (numbers 101 to 122: Fire, Poison, Frost and the other elements, the metals and the chromas), each with its shape, and gives the default recipes 1 to 11 their shapes when they have none, since the Forge now matches drawn shapes. Recipes the operator made or changed stay; a number already taken is never overwritten.</value>
   </data>
+  <data name="AddStarSmithEffectsUpdatePlugIn_Name" xml:space="preserve">
+    <value>Add the Star Smith effect constellations</value>
+  </data>
+  <data name="AddStarSmithEffectsUpdatePlugIn_Description" xml:space="preserve">
+    <value>This update adds the 25 effect constellations of Star Smithing (numbers 228 to 315: empowered stats, offence, defence, frugality, movement and fortune), each with its shape and its effect while worn. Recipes the operator made or changed stay; a number already taken is never overwritten.</value>
+  </data>
   <data name="AddSeason21NewPowerUpdatePlugIn_Name" xml:space="preserve">
     <value>Add the New Power of Season 21</value>
   </data>

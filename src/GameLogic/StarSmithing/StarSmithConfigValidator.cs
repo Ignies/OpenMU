@@ -83,7 +83,7 @@ public static class StarSmithConfigValidator
     /// <returns>The errors of what was dropped.</returns>
     public static IReadOnlyList<StarSmithConfigError> Sanitize(StarSmithingConfiguration config)
     {
-        string[] critical = ["number", "baseChance", "maximumChance", "catalysts[", "onFail", "geometry", "outcomes["];
+        string[] critical = ["number", "baseChance", "maximumChance", "catalysts[", "onFail", "geometry", "outcomes[", "effect"];
         var dropped = new List<StarSmithConfigError>();
         var numbers = new HashSet<short>();
         var kept = new List<StarSmithRecipe>();
@@ -107,6 +107,7 @@ public static class StarSmithConfigValidator
         }
 
         config.Recipes = kept;
+        config.EffectSwitches ??= new StarSmithEffectSwitches();
         var balance = new List<StarSmithConfigError>();
         ValidateBalance(config.Balance, balance);
         if (balance.Count > 0)
@@ -227,9 +228,21 @@ public static class StarSmithConfigValidator
         {
             Error("outcomes", $"At most {MaximumOutcomes} outcomes.");
         }
-        else if (recipe.Outcomes.Count == 0 && recipe.Look == StarSmithLook.None)
+        else if (recipe.Outcomes.Count == 0 && recipe.Look == StarSmithLook.None && recipe.Effect is null)
         {
-            Error("outcomes", "At least one outcome, or a look.");
+            Error("outcomes", "At least one outcome, a look or an effect.");
+        }
+
+        if (recipe.Effect is { } effect)
+        {
+            if (!StarSmithEffects.IsKnown(effect.Kind))
+            {
+                Error("effect.kind", "One of the known effects.");
+            }
+            else if (!double.IsFinite(effect.Value) || effect.Value <= 0 || effect.Value > StarSmithEffects.Definition(effect.Kind).Ceiling)
+            {
+                Error("effect.value", $"More than 0, at most {StarSmithEffects.Definition(effect.Kind).Ceiling} (the code ceiling).");
+            }
         }
 
         for (var i = 0; i < recipe.Outcomes.Count; i++)

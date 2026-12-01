@@ -656,11 +656,12 @@ public static class ConnectionExtensions
     /// <param name="boosts">Three 5-byte boosts: the stat (0 damage %, 1 defense %, 2 max HP, 3 max mana, 4 attack speed, 5 critical rate %, 6 excellent rate %, 7 damage absorbed %), then its value times 100 (32-bit, little endian); unused ones zero.</param>
     /// <param name="layerCount">The item's constellation layers, 0 to 4 (Star Smithing PR 7a).</param>
     /// <param name="layers">4 layers of 37 bytes: number (u16 little endian), tier (0 Faint to 5 Chroma), look, hull point count (3 to 8), 8 points (x, y u16 little endian each, 0 to 65535 in the item's box); unused zero.</param>
+    /// <param name="effects">The layers' effects (Star Smithing PR 7b-1), 4 x 10 bytes in the order of the layers: kind (0 none), flags (1 in effect), the value against monsters and against players (times 100, 32-bit little endian each); unused zero.</param>
     /// <remarks>
     /// Is sent by the server when: The answer to ItemCustomizationDetailRequest.
     /// Causes reaction on client side: The client shows the item's lore, and a smithed item's boosts and smith level, in its tooltip.
     /// </remarks>
-    public static async ValueTask SendItemCustomizationDetailAsync(this IConnection? connection, byte @storage, ushort @objectId, byte @slot, uint @version, Memory<byte> @lore, ushort @smithLevel, byte @boostCount, Memory<byte> @boosts, byte @layerCount, Memory<byte> @layers)
+    public static async ValueTask SendItemCustomizationDetailAsync(this IConnection? connection, byte @storage, ushort @objectId, byte @slot, uint @version, Memory<byte> @lore, ushort @smithLevel, byte @boostCount, Memory<byte> @boosts, byte @layerCount, Memory<byte> @layers, Memory<byte> @effects)
     {
         if (connection is null)
         {
@@ -681,6 +682,7 @@ public static class ConnectionExtensions
             @boosts.Span.CopyTo(packet.Boosts);
             packet.LayerCount = @layerCount;
             @layers.Span.CopyTo(packet.Layers);
+            @effects.Span.CopyTo(packet.Effects);
 
             return packet.Header.Length;
         }

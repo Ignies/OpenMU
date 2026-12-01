@@ -21,7 +21,9 @@ internal class StarSmithRecipesDataTest
 {
     private const string UpdateTypeName = "MUnique.OpenMU.Persistence.Initialization.Updates.AddStarSmithRecipesUpdatePlugIn, MUnique.OpenMU.Persistence.Initialization";
 
-    private static readonly string[] Names = ["The Serpent", "Twin Fangs", "Ember Ring", "Storm Spine", "Wyrm Coil", "Aegis Weave", "Bulwark Knot", "Featherfall", "Tempest Pinions", "Heart of Embers", "Circle of Tides", "Fire", "Poison", "Frost", "Storm", "Shadow", "Light", "Blood", "Earth", "Water", "Wind", "Arcane", "Nature", "Gold", "Silver", "Obsidian", "Jade", "Crimson Steel", "Starlight", "Prism", "Chroma", "Pearl", "Bronze"];
+    private static readonly string[] Names = ["The Serpent", "Twin Fangs", "Ember Ring", "Storm Spine", "Wyrm Coil", "Aegis Weave", "Bulwark Knot", "Featherfall", "Tempest Pinions", "Heart of Embers", "Circle of Tides", "Fire", "Poison", "Frost", "Storm", "Shadow", "Light", "Blood", "Earth", "Water", "Wind", "Arcane", "Nature", "Gold", "Silver", "Obsidian", "Jade", "Crimson Steel", "Starlight", "Prism", "Chroma", "Pearl", "Bronze", "Strength", "Agility", "Vitality", "Energy", "Command", "The Whole", "Lifeblood", "Wellspring", "Fortitude", "Stamina", "Bulwark", "Swiftness", "Keen Edge", "Brilliance", "Twinstrike", "Piercing", "Wrath", "Aegis", "Mirror", "Frugality", "Fleetfoot", "Prosperity", "Treasure", "Wisdom", "Smith's Eye"];
+
+    private static readonly int[] EffectNumbers = [228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 255, 256, 268, 305, 310, 311, 312, 315];
 
     /// <summary>
     /// The default recipes: the design's five weapon shapes, then armour, wings, a pendant and a ring, every one made
@@ -35,9 +37,9 @@ internal class StarSmithRecipesDataTest
         Assert.Multiple(() =>
         {
             Assert.That(recipes.Select(r => r.Name), Is.EqualTo(Names));
-            Assert.That(recipes.Select(r => r.Number), Is.EqualTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22)).Select(n => (short)n)));
+            Assert.That(recipes.Select(r => r.Number), Is.EqualTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22)).Concat(EffectNumbers).Select(n => (short)n)));
             Assert.That(recipes.Take(11).Select(r => r.Geometry!.Nodes), Is.EqualTo(new[] { 6, 3, 3, 4, 4, 4, 3, 4, 5, 3, 3 }));
-            Assert.That(recipes.Skip(11).Select(r => (int)r.Look), Is.EqualTo(Enumerable.Range(1, 22)), "the looks in catalogue order");
+            Assert.That(recipes.Skip(11).Take(22).Select(r => (int)r.Look), Is.EqualTo(Enumerable.Range(1, 22)), "the looks in catalogue order");
             Assert.That(recipes.Skip(11).All(r => r.Targets == StarSmithingConfiguration.AnyItem && r.Outcomes.Count == 0 && r.HintKind == StarSmithHintKind.None && r.Experience == 10 * r.Geometry!.Placements), Is.True);
             Assert.That(recipes.Take(11).Select(r => r.Targets), Is.EqualTo(new[]
             {
@@ -122,7 +124,7 @@ internal class StarSmithRecipesDataTest
 
         var recipes = Configuration(gameConfiguration).Recipes;
         var defaults = StarSmithingConfiguration.DefaultRecipes();
-        Assert.That(recipes.Select(r => r.Number), Is.EquivalentTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22)).Append(77).Select(n => (short)n)));
+        Assert.That(recipes.Select(r => r.Number), Is.EquivalentTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22)).Concat(EffectNumbers).Append(77).Select(n => (short)n)));
         Assert.That(recipes.Single(r => r.Number == 2).Name, Is.EqualTo("Mine"), "the operator's name stays");
         Assert.That(recipes.Where(r => r.Number <= 5).All(r => r.Outcomes.Count == defaults.Single(d => d.Number == r.Number).Outcomes.Count), Is.True, "the default tables");
         Assert.That(recipes.Single(r => r.Number == 6).Name, Is.EqualTo("Own six"), "never overwritten");
@@ -159,13 +161,47 @@ internal class StarSmithRecipesDataTest
         var defaults = StarSmithingConfiguration.DefaultRecipes();
         Assert.Multiple(() =>
         {
-            Assert.That(recipes.Select(r => r.Number), Is.EqualTo(Enumerable.Range(1, 11).Append(77).Concat(Enumerable.Range(101, 22)).Select(n => (short)n)));
+            Assert.That(recipes.Select(r => r.Number), Is.EqualTo(Enumerable.Range(1, 11).Append(77).Concat(Enumerable.Range(101, 22)).Concat(EffectNumbers).Select(n => (short)n)));
             Assert.That(recipes.Where(r => r.Number <= 11).All(r => r.Geometry!.Turns.SequenceEqual(defaults.Single(d => d.Number == r.Number).Geometry!.Turns)), Is.True, "the default shapes");
             Assert.That(recipes.Single(r => r.Number == 2).Name, Is.EqualTo("Mine"), "the operator's name stays");
             Assert.That(recipes.Single(r => r.Number == 105).Name, Is.EqualTo("Own five"), "never overwritten");
             Assert.That(recipes.Single(r => r.Number == 105).Geometry, Is.Null, "an operator's recipe gets no shape");
             Assert.That(recipes.Single(r => r.Number == 77).Geometry, Is.Null);
             Assert.That(recipes.Single(r => r.Number == 113).Look, Is.EqualTo(StarSmithLook.Gold));
+        });
+    }
+
+    /// <summary>
+    /// The PR 7b-1 update adds the effect constellations a world lacks; a number the operator took keeps the
+    /// operator's recipe, and nothing else changes.
+    /// </summary>
+    [Test]
+    public async Task EffectsUpdateAddsTheEffectConstellationsAsync()
+    {
+        var (context, gameConfiguration) = await CreateSeason6ConfigurationAsync().ConfigureAwait(false);
+        using var _ = context;
+        var smithing = PlugIn(gameConfiguration);
+        var old = Configuration(gameConfiguration);
+        old.Recipes = StarSmithingConfiguration.DefaultRecipes().Where(r => r.Effect is null).ToList();
+        old.Recipes[1].Name = "Mine";
+        old.Recipes.Add(new StarSmithRecipe { Number = 244, Name = "Own wrath", Look = StarSmithLook.Fire });
+        smithing.SetConfiguration(old, null);
+
+        var type = Type.GetType("MUnique.OpenMU.Persistence.Initialization.Updates.AddStarSmithEffectsUpdatePlugIn, MUnique.OpenMU.Persistence.Initialization");
+        Assert.That(type, Is.Not.Null, "The update AddStarSmithEffectsUpdatePlugIn is missing.");
+        var update = (UpdatePlugInBase)Activator.CreateInstance(type!)!;
+        Assert.That(update.IsMandatory, Is.True);
+        await update.ApplyUpdateAsync(context, gameConfiguration).ConfigureAwait(false);
+
+        var stored = Configuration(gameConfiguration);
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored.Recipes.Select(r => r.Number), Is.EqualTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22)).Concat(EffectNumbers).Select(n => (short)n)));
+            Assert.That(stored.Recipes.Single(r => r.Number == 2).Name, Is.EqualTo("Mine"), "the operator's name stays");
+            Assert.That(stored.Recipes.Single(r => r.Number == 244).Name, Is.EqualTo("Own wrath"), "never overwritten");
+            Assert.That(stored.Recipes.Single(r => r.Number == 244).Effect, Is.Null);
+            Assert.That(stored.Recipes.Single(r => r.Number == 228).Effect!.Kind, Is.EqualTo(StarSmithEffectKind.Strength));
+            Assert.That(stored.EffectSwitches.Stats && !stored.EffectSwitches.Control, Is.True, "the default switches");
         });
     }
 

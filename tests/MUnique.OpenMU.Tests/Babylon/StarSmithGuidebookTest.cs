@@ -207,6 +207,44 @@ public class StarSmithGuidebookTest
     }
 
     /// <summary>
+    /// PR 7b-1: a found effect constellation's row carries its effect at Virulent (kind, category, switch, unit, the
+    /// values against monsters and players), and its shape line sends them in bytes 56 to 67.
+    /// </summary>
+    [Test]
+    public async ValueTask AFoundRowShowsItsEffectAsync()
+    {
+        var (smith, plugIn) = await SmithAsync(null).ConfigureAwait(false);
+        smith.SelectedCharacter!.StarSmithGuidebook = "244:0";
+        plugIn.Configuration!.EffectSwitches.Offence = false;
+        var wrath = plugIn.GuidebookOf(smith)[0];
+        Assert.That(wrath.Effect, Is.EqualTo(new StarSmithEffectInfo(StarSmithEffectKind.Wrath, StarSmithEffectCategory.Offence, false, false, 600, 300)));
+
+        var (player, output) = CastleSiegeRemoteViewTestHelper.CreatePlayer(GameServer.BabylonClient.Version);
+        var type = Type.GetType(PlugIn)!;
+        IReadOnlyList<StarSmithGuidebookEntry> entries = [wrath with { Effect = wrath.Effect! with { Active = true } }];
+        await ((ValueTask)type.GetMethod("SendGuidebookAsync")!.Invoke(Activator.CreateInstance(type, player), [1, entries])!).ConfigureAwait(false);
+        var line = output.ToArray()[83..158];
+        Assert.That(line[0], Is.EqualTo(4), "the shape line");
+        Assert.That(line[56..75], Is.EqualTo(new byte[] { 44, 1, 1, 0, 0x58, 0x02, 0, 0, 0x2C, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0 }));
+    }
+
+    /// <summary>
+    /// PR 7b-1, Smith's Eye: the smith's Star Smithing experience increase raises what a seal gives.
+    /// </summary>
+    [Test]
+    public async ValueTask SmithsEyeRaisesASealsExperienceAsync()
+    {
+        var (player, plugIn) = await SmithAsync(Sure(7, 50)).ConfigureAwait(false);
+        var view = Mock.Get(player.ViewPlugIns.GetPlugIn<IStarSmithingViewPlugIn>()!);
+        player.SelectedCharacter!.StarSmithGuidebook = "7:1";
+        player.Attributes!.AddElement(new MUnique.OpenMU.AttributeSystem.ConstantElement(0.15f), MUnique.OpenMU.GameLogic.Attributes.Stats.StarSmithExperienceIncrease);
+
+        await this.SealAsync(player, plugIn).ConfigureAwait(false);
+
+        view.Verify(v => v.SendForgeResultAsync(StarSmithForgeOutcome.Sealed, It.IsAny<StarSmithForgeResult>(), 57, false), Times.Once);
+    }
+
+    /// <summary>
     /// The constellations not found go out as sealed rows after the found ones, with their hint only; the default
     /// looks constellations have none.
     /// </summary>
@@ -247,7 +285,7 @@ public class StarSmithGuidebookTest
     }
 
     /// <summary>
-    /// With the default recipes, one skill orb on a sword starts the Forge with the weapon recipes and every looks
+    /// With the default recipes, one skill orb on a sword starts the Forge with the weapon recipes and every looks and effect
     /// constellation; no ingredient at all is refused.
     /// </summary>
     [Test]
@@ -263,7 +301,7 @@ public class StarSmithGuidebookTest
         await plugIn.StartForgeAsync(player, TargetSlot, [14], []).ConfigureAwait(false);
         view.Verify(v => v.SendForgeAttemptAsync(It.Is<StarSmithForgeAttemptMessage>(m => m.Result == StarSmithResultCode.Done && m.Strikes == 4)), Times.Once);
         var names = player.StarSmithForge!.Forge.Constellations.Select(r => r.Number).Order().ToList();
-        Assert.That(names, Is.EqualTo(new short[] { 1, 2, 3, 4, 5 }.Concat(Enumerable.Range(101, 22).Select(n => (short)n))));
+        Assert.That(names, Is.EqualTo(new short[] { 1, 2, 3, 4, 5 }.Concat(Enumerable.Range(101, 22).Select(n => (short)n)).Concat(StarSmithingConfiguration.DefaultRecipes().Where(r => r.Effect is not null).Select(r => r.Number))));
     }
 
     private static bool IsFound(StarSmithGuidebookEntry entry, short recipe, int made, string name)

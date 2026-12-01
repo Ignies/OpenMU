@@ -1627,7 +1627,7 @@ public class PacketStructureTests
     public void ItemCustomizationDetail_PacketSizeValidation()
     {
         // Fixed-length packet validation
-        const int expectedLength = 600;
+        const int expectedLength = 640;
         var actualLength = ItemCustomizationDetailRef.Length;
         
         Assert.That(actualLength, Is.EqualTo(expectedLength), 
@@ -1672,6 +1672,10 @@ public class PacketStructureTests
         // Validate field 'Layers' boundary
         Assert.That(452 + 148, Is.LessThanOrEqualTo(expectedLength), 
             "Field 'Layers' exceeds packet boundary");
+        
+        // Validate field 'Effects' boundary
+        Assert.That(600 + 40, Is.LessThanOrEqualTo(expectedLength), 
+            "Field 'Effects' exceeds packet boundary");
     }
 
     /// <summary>

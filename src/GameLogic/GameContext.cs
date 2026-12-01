@@ -132,7 +132,8 @@ public class GameContext : AsyncDisposable, IGameContext
             this.ConfigurationChangeMediator = changeMediator;
             this.ItemPowerUpFactory = new StarSmithing.StarSmithItemPowerUpFactory(
                 new ItemPowerUpFactory(loggerFactory.CreateLogger<ItemPowerUpFactory>(), configuration),
-                () => this.FeaturePlugIns?.GetPlugIn<StarSmithing.StarSmithingFeaturePlugIn>()?.Balance);
+                () => this.FeaturePlugIns?.GetPlugIn<StarSmithing.StarSmithingFeaturePlugIn>()?.Balance,
+                () => this.FeaturePlugIns?.GetPlugIn<StarSmithing.StarSmithingFeaturePlugIn>()?.Effects);
             this.PartyManager = new PartyManager(configuration.MaximumPartySize, loggerFactory.CreateLogger<Party>());
             this._recoverTimer = new Timer(this.RecoverTimerElapsed, null, this.Configuration.RecoveryInterval, this.Configuration.RecoveryInterval);
             this._tasksTimer = new Timer(this.ExecutePeriodicTasks, null, 1000, 1000);

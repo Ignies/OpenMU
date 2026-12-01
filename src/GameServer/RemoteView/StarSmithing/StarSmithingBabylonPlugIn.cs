@@ -417,6 +417,16 @@ public class StarSmithingBabylonPlugIn : IStarSmithingViewPlugIn
                         BinaryPrimitives.WriteInt16LittleEndian(line[52..], Tenths(extension.Turn));
                         BinaryPrimitives.WriteUInt16LittleEndian(line[54..], Permille(extension.Length));
                     }
+
+                    if (row.Effect is { } effect)
+                    {
+                        line[56] = (byte)effect.Kind;
+                        line[57] = (byte)effect.Category;
+                        line[58] = (byte)(effect.Active ? 1 : 0);
+                        line[59] = (byte)(effect.Flat ? 1 : 0);
+                        BinaryPrimitives.WriteInt32LittleEndian(line[60..], effect.Pve);
+                        BinaryPrimitives.WriteInt32LittleEndian(line[64..], effect.Pvp);
+                    }
                 }
 
                 foreach (var chunk in row.Ingredients.Chunk(IngredientsPerLine))

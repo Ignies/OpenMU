@@ -163,6 +163,7 @@ public partial class StarSmithingFeaturePlugIn
                 Look = r.Look,
                 Ingredients = r.Ingredients,
                 BoostsSeen = BoostsSeen(r, seen.GetValueOrDefault(r.Number)),
+                Effect = this.Effects.Info(r.Number),
             })
             .ToList();
         rows.AddRange(recipes.Where(r => !found.ContainsKey(r.Number)).Select(r => r.HintKind switch
@@ -218,6 +219,7 @@ public partial class StarSmithingFeaturePlugIn
         await player.InvokeViewPlugInAsync<IItemRemovedPlugIn>(p => p.RemoveItemAsync(slot)).ConfigureAwait(false);
         ItemCustomizationCache.Forget(itemId);
         StarSmithBoostBook.Forget(itemId);
+        StarSmithLayerBook.Forget(itemId);
     }
 
     /// <summary>The constellations in the smith's Guidebook (found, sealed or not), which guide and are no find.</summary>
@@ -257,6 +259,7 @@ public partial class StarSmithingFeaturePlugIn
             earned = (result.FateRecipe?.Experience ?? 0) * CrackExperiencePercent / 100;
         }
 
+        earned = StarSmithEffects.Experience(earned, player.Attributes?[MUnique.OpenMU.GameLogic.Attributes.Stats.StarSmithExperienceIncrease] ?? 0);
         var (level, experience) = StarSmithLevels.Add(character.StarSmithLevel, character.StarSmithExperience, Math.Max(0, earned), levelCurve);
         character.StarSmithLevel = (short)level;
         character.StarSmithExperience = experience;
@@ -411,10 +414,7 @@ public partial class StarSmithingFeaturePlugIn
                         c.Boosts = StarSmithBoosts.Format(roll.Boosts);
                     }
                 }).ConfigureAwait(false);
-                if (roll is not null)
-                {
-                    ApplyBoosts(player, item, attempt.ItemId, roll.Boosts);
-                }
+                ApplyBoosts(player, item, attempt.ItemId, roll?.Boosts ?? StarSmithBoosts.Parse(existing?.Boosts), result.Layers);
 
                 await player.ForEachWorldObserverAsync<IStarSmithingViewPlugIn>(p => p.SendAnimationAsync(player, StarSmithAction.Forge, Strikes), true).ConfigureAwait(false);
                 break;
@@ -429,7 +429,7 @@ public partial class StarSmithingFeaturePlugIn
                     c.Layers = null;
                     c.SmithLevel = 0;
                 }).ConfigureAwait(false);
-                ApplyBoosts(player, item, attempt.ItemId, []);
+                ApplyBoosts(player, item, attempt.ItemId, [], []);
                 break;
             case StarSmithForgeOutcome.Cracked when result.Fail == StarSmithOnFail.ItemDestroyed && item is not null:
                 await DestroyAsync(player, item, attempt.ItemId).ConfigureAwait(false);

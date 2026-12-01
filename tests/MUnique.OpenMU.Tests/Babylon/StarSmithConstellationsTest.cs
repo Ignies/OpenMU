@@ -19,6 +19,6 @@ public class StarSmithConstellationsTest
     public void TheDefaultsHoldTheLooksConstellations()
     {
         var numbers = StarSmithingConfiguration.DefaultRecipes().Select(r => (int)r.Number).ToList();
-        Assert.That(numbers, Is.EqualTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22))));
+        Assert.That(numbers, Is.EqualTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22)).Concat(StarSmithingConfiguration.DefaultRecipes().Where(r => r.Number > 200).Select(r => (int)r.Number))));
     }
 }

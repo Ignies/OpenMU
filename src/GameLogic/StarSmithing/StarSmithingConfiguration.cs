@@ -33,6 +33,9 @@ public class StarSmithingConfiguration
     /// <summary>Gets or sets the balance tables: tiers, level curve, scaling, chance bonus and caps (Readme.md "PR 6 contract").</summary>
     public StarSmithBalance Balance { get; set; } = new();
 
+    /// <summary>Gets or sets the world switches of the effect categories (Readme.md "PR 7b-1 contract").</summary>
+    public StarSmithEffectSwitches EffectSwitches { get; set; } = new();
+
     /// <summary>Gets or sets the Forge's dealing rules.</summary>
     public StarSmithForgeRules Forge { get; set; } = new();
 
@@ -81,7 +84,8 @@ public class StarSmithingConfiguration
     /// <summary>
     /// The default recipes (Readme.md "PR 7a contract", "Default constellations"): the boost recipes 1 to 11 (five for
     /// weapons, two for armour, two for wings, one for pendants, one for rings, each with a hint and an outcome table)
-    /// and the 22 looks constellations 101 to 122 of Hidden-Babylon docs/star_constellations.md, each with its shape.
+    /// the 22 looks constellations 101 to 122 of Hidden-Babylon docs/star_constellations.md, each with its shape, and
+    /// the 25 effect constellations of PR 7b-1 (200 + the catalogue number), each with its effect at Virulent.
     /// All take the same family of ingredients, any mix of the Season 6 skill orbs and scrolls. Storm Spine is the one
     /// risky recipe.
     /// </summary>
@@ -109,6 +113,13 @@ public class StarSmithingConfiguration
         {
             var recipe = Make(AnyItem, (short)(100 + (int)look), name, string.Empty, 10 * geometry.Placements, geometry, []);
             recipe.Look = look;
+            return recipe;
+        }
+
+        StarSmithRecipe Effect(StarSmithEffectKind kind, string name, StarSmithGeometry geometry)
+        {
+            var recipe = Make(AnyItem, (short)(200 + (int)kind), name, string.Empty, 10 * geometry.Placements, geometry, []);
+            recipe.Effect = new StarSmithEffect { Kind = kind, Value = StarSmithEffects.Definition(kind).Value };
             return recipe;
         }
 
@@ -157,6 +168,31 @@ public class StarSmithingConfiguration
             Looks(StarSmithLook.Chroma, "Chroma", Open([-90, -150], 1, 1.5, 1.5)),
             Looks(StarSmithLook.Pearl, "Pearl", Open([-90], 1, 1)),
             Looks(StarSmithLook.Bronze, "Bronze", Open([90], 1, 0.5)),
+            Effect(StarSmithEffectKind.Strength, "Strength", Open([-90, 30, -150], 1, 2, 1.5, 1)),
+            Effect(StarSmithEffectKind.Agility, "Agility", Open([120, -90], 1, 0.5, 1)),
+            Effect(StarSmithEffectKind.Vitality, "Vitality", Open([-60, -150, -30], 1, 0.5, 2, 1)),
+            Effect(StarSmithEffectKind.Energy, "Energy", Open([30, 120, 90], 1, 2, 1, 0.5)),
+            Effect(StarSmithEffectKind.Command, "Command", Open([-60, 90], 1, 1.5, 2)),
+            Effect(StarSmithEffectKind.TheWhole, "The Whole", Open([30, 150, -60], 1, 1.5, 2, 1)),
+            Effect(StarSmithEffectKind.Lifeblood, "Lifeblood", Open([90, 120], 1, 2, 0.5)),
+            Effect(StarSmithEffectKind.Wellspring, "Wellspring", Open([-60, -150], 1, 0.5, 1.5)),
+            Effect(StarSmithEffectKind.Fortitude, "Fortitude", Open([-90, 30, -90], 1, 0.5, 1.5, 1.5)),
+            Effect(StarSmithEffectKind.Stamina, "Stamina", Open([150, -90, 60], 1, 0.5, 2, 1)),
+            Effect(StarSmithEffectKind.Bulwark, "Bulwark", Open([60, -120], 1, 2, 1)),
+            Effect(StarSmithEffectKind.Swiftness, "Swiftness", Open([60, -30], 1, 1.5, 2)),
+            Effect(StarSmithEffectKind.KeenEdge, "Keen Edge", Open([150, -150, 30], 1, 1.5, 0.5, 1.5)),
+            Effect(StarSmithEffectKind.Brilliance, "Brilliance", Open([30, -150, 120, -30], 1, 1, 2, 2, 0.5)),
+            Effect(StarSmithEffectKind.Twinstrike, "Twinstrike", Open([-60, -150, -90, -150], 1, 2, 2, 1.5, 0.5)),
+            Effect(StarSmithEffectKind.Piercing, "Piercing", Open([120, -30, -120], 1, 0.5, 0.5, 1.5)),
+            Effect(StarSmithEffectKind.Wrath, "Wrath", Open([-60, 60, -120, 120], 1, 0.5, 2, 0.5, 1)),
+            Effect(StarSmithEffectKind.Aegis, "Aegis", Open([120, 30, 30], 1, 0.5, 1.5, 1.5)),
+            Effect(StarSmithEffectKind.Mirror, "Mirror", Open([-90, -150, -120], 1, 1, 1, 1.5)),
+            Effect(StarSmithEffectKind.Frugality, "Frugality", Open([150, -120, -30], 1, 1, 1.5, 0.5)),
+            Effect(StarSmithEffectKind.Fleetfoot, "Fleetfoot", Open([-90, -60, -150, -150, -120], 1, 1.5, 1.5, 1, 1.5, 2)),
+            Effect(StarSmithEffectKind.Prosperity, "Prosperity", Open([-90, -150, -120, 90, 150], 1, 1, 0.5, 2, 1, 0.5)),
+            Effect(StarSmithEffectKind.Treasure, "Treasure", Open([30, 60, -90, -30, -30], 1, 0.5, 0.5, 2, 1.5, 0.5)),
+            Effect(StarSmithEffectKind.Wisdom, "Wisdom", Open([-150, -60, -120, -150], 1, 2, 0.5, 2, 0.5)),
+            Effect(StarSmithEffectKind.SmithsEye, "Smith's Eye", Open([-120, 90, 30, 90, -30], 1, 1, 0.5, 1, 1.5, 1)),
         ];
     }
 
