@@ -957,3 +957,200 @@ Code: `StarSmithEffectKind`, `StarSmithEffectCategory`, `StarSmithEffect`, `Star
 `StarSmithEffectTable` (a world's effects and caps), `StarSmithEffectSwitches`, `StarSmithLayerBook`, the factory
 `StarSmithItemPowerUpFactory`; the update `AddStarSmithEffectsUpdatePlugIn`. Tests: `StarSmithEffectsTest`,
 `StarSmithGuidebookTest` (effect row, Smith's Eye), `ItemCustomizationViewTest` (EE 36), `StarSmithRecipesDataTest`.
+
+## PR 7b-2 contract
+
+The contract of PR 7b-2, effects on a hit or an event (Hidden-Babylon `docs/star_smithing.md` section 16, catalogue
+`docs/star_constellations.md`), written before the code. It builds on "PR 7b-1 contract": the same recipes with an
+`effect`, the same tier scaling, per-item cap (1.2 V), total cap (2.4 V), ceilings (3 times the catalogue value) and
+category switches. Multi-byte numbers are little endian.
+
+### How an event effect is worn
+
+- Every kind below goes through 7b-1's pools: a worn layer adds its tier-scaled value to its kind's pool, one capped
+  element per pool feeds a **worn value** attribute of the wearer (`Star Smith <Kind>`, not persisted), so the total
+  never passes 2.4 V and a category switched off reads 0 at once. The hooks read only that attribute: an effect works
+  when the wearer's worn value is above 0.
+- A percent kind's worn value is a factor (8% = 0.08), a flat kind's is its number (tiles, seconds, foes).
+- **PvP:** a `split` kind has two worn values; the hook reads the PvP one (half) when the other side of the event is a
+  player. A `self` kind acts on the wearer alone and counts in full.
+- **Chances** roll with the engine's dice (`StarSmithCombat.Roll`, a value in [0, 1)), **times** come from its clock
+  (`StarSmithCombat.Clock`, ms), so tests inject both.
+- **Proc damage never procs again:** the extra damage of Thunderclap, Meteor, Echo, Splinter, Lightning Call, Thorns
+  and Retribution is dealt as direct damage (no defence roll, a share of the hit that caused it), and a kill by it
+  starts no kill effect.
+- **Cooldowns are per wearer, never per item:** two Blink items blink once a minute.
+- **Bosses:** a monster immune to debuffs takes none of the timed debuffs (burn, venom, slow, bleed, sunder, freeze),
+  as for every other debuff. "Boss or elite" (Giantslayer) is a monster immune to debuffs or whose name says Boss or
+  Elite.
+- Renewal and Shieldwell multiply the existing regeneration attributes (`HealthRecoveryMultiplier` and
+  `HealthRecoveryAbsolute`, the shield's pair) by 1 + x; Quickening is a worn value only (OpenMU keeps no skill
+  cooldowns, the client shortens its own); Ruud multiplies the Ruud a character finds (bags, event rewards).
+
+### Kinds
+
+Category bytes as 7b-1 (1 offence, 2 defence, 3 skills, 5 fortune, 6 triggers). Triggers are **off by default** on a
+world (7b-1's switch); every other category here is on.
+
+| Kind | JSON | Cat | Unit | Value | PvP | Event (hook) |
+|---|---|---|---|---|---|---|
+| 45 | `emberBite` | 1 | % | 8 | split | a hit burns for x% of its damage over 3 s (effect 0x4B) |
+| 46 | `venomBite` | 1 | % | 10 | split | a hit poisons for x% of its damage over 5 s, up to 3 stacks summed (effect 0x37) |
+| 47 | `frostbite` | 1 | % | 20 | split | a hit slows movement by x% for 2 s (effect 0x38) |
+| 48 | `thunderclap` | 1 | % | 8 | split | x% chance the hit chains to the 2 nearest other monsters within 3 tiles of the target for half its damage |
+| 49 | `bleed` | 1 | % | 10 | split | x% chance of a wound: 2% of the target's maximum HP a second for 4 s (effect 0x4A) |
+| 50 | `sundering` | 1 | % | 10 | split | a hit lowers the target's defence by x% for 4 s (effect 0x4D, `InnovationDefDecrement`) |
+| 51 | `vampire` | 1 | % | 3 | split | heals x% of the damage dealt |
+| 52 | `manaThief` | 1 | % | 3 | split | restores x% of the damage dealt as mana |
+| 53 | `executioner` | 1 | % | 15 | split | +x% damage against a target under 30% HP |
+| 54 | `giantslayer` | 1 | % | 10 | self | +x% damage against a boss or elite monster |
+| 57 | `thorns` | 2 | % | 20 | split | an attacker that hits you takes x% of your defence as damage |
+| 58 | `ward` | 2 | % | 5 | split | x% chance to block a hit (no damage) |
+| 59 | `evasion` | 2 | % | 4 | split | x% chance to dodge a hit (no damage); rolled after Ward |
+| 60 | `renewal` | 2 | % | 50 | self | HP regeneration +x% (worn) |
+| 61 | `shieldwell` | 2 | % | 50 | self | SD regeneration +x% (worn) |
+| 62 | `lastStand` | 2 | % | 30 | split | a hit leaving you under 20% HP opens 6 s of damage taken -x%; once a minute |
+| 63 | `unshaken` | 2 | % | 40 | split | a stun, freeze, sleep or slow put on you lasts x% shorter |
+| 64 | `phoenix` | 2 | % | 20 | split | a killing blow leaves you at x% of your maximum HP instead; once per 10 minutes |
+| 65 | `stoneskin` | 2 | % | 10 | split | after 2 s without moving, damage taken -x% |
+| 66 | `cleanse` | 2 | % | 25 | split | x% chance a debuff put on you ends at once |
+| 67 | `quickening` | 3 | % | 10 | self | skill cooldowns -x% (worn, client side) |
+| 72 | `echo` | 3 | % | 5 | split | x% chance a skill hit lands twice (the same damage again) |
+| 74 | `overcharge` | 3 | % | 25 | split | the first skill cast after 5 s without one deals +x% (its hits for 1 s) |
+| 76 | `splinter` | 3 | % | 20 | split | a single-target skill hit splashes x% to the monsters within 1 tile of the target |
+| 77 | `momentum` | 3 | % | 2 | split | each hit within 2 s of your last one adds a stack, up to 5: +x% damage a stack |
+| 79 | `blink` | 6 | tiles | 6 | self | taking a critical or excellent hit moves you up to x tiles away from the attacker; cooldown 60 s |
+| 81 | `nova` | 6 | s | 2 | self | a hit leaving you under 40% HP freezes the monsters within 3 tiles for x s; cooldown 45 s |
+| 82 | `meteor` | 6 | % | 6 | split | x% chance a critical or excellent hit calls a meteor on the target for 150% of the hit |
+| 83 | `lightningCall` | 6 | foes | 3 | self | a kill strikes x monsters (rounded) within 4 tiles of the victim for the killing hit's damage |
+| 84 | `haste` | 6 | % | 20 | self | a kill gives +x% movement, attack and magic speed for 4 s |
+| 85 | `secondWind` | 6 | % | 3 | self | a kill heals x% of your maximum HP |
+| 86 | `timeSlip` | 6 | % | 4 | self | x% chance a skill cast resets that skill's cooldown (the client resets it on the proc) |
+| 87 | `veil` | 6 | s | 3 | self | taking damage under 25% HP hides you from monsters for x s; cooldown 120 s |
+| 88 | `retribution` | 6 | % | 10 | split | a stun put on you deals x% of your maximum HP to the last one who hit you (within 2 s) |
+| 89 | `overflow` | 6 | % | 20 | split | a cast with full mana makes the next skill cast deal +x% (its hits for 1 s) |
+| 90 | `rally` | 6 | % | 10 | split | a party member dying within 10 tiles of you gives the party there +x% damage for 10 s |
+| 113 | `ruud` | 5 | % | 10 | self | Ruud found +x% |
+| 114 | `luckyStrike` | 5 | % | 1 | self | x% chance a kill rolls the monster's drop again and drops the jewels of that roll |
+
+Time Slip and Overflow are in the catalogue's Triggers section, so the triggers switch holds them. Mirror Image (80) is
+a decoy summon and comes with the summons in PR 7b-3.
+
+### Hooks
+
+The engine is `StarSmithCombat`, one per world (`StarSmithingFeaturePlugIn.Combat`); nothing runs while Star Smithing
+is off.
+
+- `BeforeHitAsync` (in `Player.AttackByAsync` after the damage factor plug-ins, and `AttackableNpcBase.AttackByAsync`):
+  Ward, Evasion, Executioner, Giantslayer, Momentum, the cast bonus of Overcharge and Overflow, Rally's buff, Last Stand
+  and Stoneskin scale or void the hit.
+- `AfterHitAsync` (after the hit landed, both): the offence procs of the attacker, the defence events of the hit player.
+- `TrySaveFromDeath` (in `Player.HitAsync`, before death): Phoenix, for any damage.
+- `OnEffectAdding` (in `MagicEffectsList.AddEffectAsync`, a player's list): Cleanse, Unshaken, Retribution.
+- `OnSkillCastAsync` (in `Player.TryConsumeForSkillAsync`, after the cost): Time Slip, Overcharge, Overflow.
+- The feature plug-in's `IAttackableGotKilledPlugIn` (Lightning Call, Haste, Second Wind, Rally) and
+  `IAttackableMovedPlugIn` (Stoneskin's stillness); `AttackableNpcBase.DropItemAsync` (Lucky Strike); `AddRuudAsync`
+  (Ruud); the monsters' target choice skips a player hidden by Veil (`Stats.IsHiddenFromMonsters`).
+
+### Limits
+
+`StarSmithConfigValidator.MaximumRecipes` is 160 (was 64): the 96 defaults after this PR and room for 7b-3, 7c and an
+operator's own. The Guidebook's total (EE 90 byte 4) is a byte and holds it.
+
+### Default event constellations
+
+Recipe number = 200 + the catalogue number, made like 7b-1's (every item kind, the skill orb and scroll family, no
+hint, no outcome table, ingredients lost on a fail, 10 experience per base placement, look 0, the default extension).
+Shapes are the catalogue's exactly; the value is its Virulent value.
+
+| # | Name | Shape | # | Name | Shape |
+|---|---|---|---|---|---|
+| 245 | Ember Bite | 5 · 60L 30R 60L · 1 : 0.5 : 0.5 : 0.5 | 272 | Echo | 5 · 150R 150L 120R · 1 : 1 : 0.5 : 2 |
+| 246 | Venom Bite | 5 · 30R 150R 150L · 1 : 1 : 0.5 : 0.5 | 274 | Overcharge | 6 · 60L 120L 60L 60L · 1 : 1 : 2 : 0.5 : 1 |
+| 247 | Frostbite | 5 · 30R 30L 150L · 1 : 1.5 : 1.5 : 0.5 | 276 | Splinter | 6 · 60L 120L 60L 30R · 1 : 0.5 : 2 : 1 : 1 |
+| 248 | Thunderclap | 5 · 90L 90L 30R · 1 : 0.5 : 1.5 : 1.5 | 277 | Momentum | 5 · 90R 90L 150L · 1 : 1.5 : 1.5 : 2 |
+| 249 | Bleed | 5 · 120R 60R 90R · 1 : 1 : 1.5 : 1.5 | 279 | Blink | 6 · 60L 150L 60R 150R · 1 : 1 : 0.5 : 1 : 0.5 |
+| 250 | Sundering | 6 · 30L 120L 30L 120R · 1 : 1.5 : 1.5 : 1.5 : 2 | 281 | Nova | 7 · 60R 60L 60L 60L 60L · 1 : 1.5 : 0.5 : 0.5 : 0.5 : 1 |
+| 251 | Vampire | 6 · 60L 60L 120L 60R · 1 : 2 : 1 : 2 : 2 | 282 | Meteor | 6 · 150L 90R 150L 120L · 1 : 1 : 1.5 : 0.5 : 1 |
+| 252 | Mana Thief | 6 · 120L 30L 150R 90L · 1 : 0.5 : 1.5 : 0.5 : 2 | 283 | Lightning Call | 7 · 90L 30L 60L 30L 60R · 1 : 1 : 1 : 2 : 0.5 : 1 |
+| 253 | Executioner | 5 · 120L 120L 150R · 1 : 1 : 0.5 : 1.5 | 284 | Haste | 7 · 150R 150L 90L 90L 30R · 1 : 0.5 : 1.5 : 1 : 0.5 : 1 |
+| 254 | Giantslayer | 5 · 60R 90R 30R · 1 : 2 : 2 : 2 | 285 | Second Wind | 6 · 90R 120L 150L 90R · 1 : 0.5 : 0.5 : 0.5 : 1.5 |
+| 257 | Thorns | 6 · 30L 30L 150L 150L · 1 : 2 : 1.5 : 1.5 : 0.5 | 286 | Time Slip | 7 · 60L 60R 30L 150R 30R · 1 : 1.5 : 1 : 0.5 : 1.5 : 1 |
+| 258 | Ward | 5 · 30R 150L 60L · 1 : 0.5 : 0.5 : 2 | 287 | Veil | 6 · 60R 30R 60R 120R · 1 : 1 : 1 : 1.5 : 2 |
+| 259 | Evasion | 6 · 90L 90L 30R 150R · 1 : 0.5 : 1.5 : 1.5 : 1 | 288 | Retribution | 7 · 30R 60R 150L 120R 120R · 1 : 2 : 1.5 : 1.5 : 0.5 : 0.5 |
+| 260 | Renewal | 6 · 90R 90R 150R 120L · 1 : 2 : 0.5 : 1 : 1 | 289 | Overflow | 7 · 60R 90L 60L 120L 90R · 1 : 1.5 : 1 : 2 : 2 : 1.5 |
+| 261 | Shieldwell | 6 · 120L 120R 90R 120R · 1 : 1.5 : 1 : 1.5 : 2 | 290 | Rally | 7 · 60R 60L 30R 150R 120R · 1 : 0.5 : 1 : 1.5 : 1.5 : 1 |
+| 262 | Last Stand | 5 · 60L 150L 150L · 1 : 1.5 : 1.5 : 1.5 | 313 | Ruud | 7 · 60R 30R 120L 30L 60R · 1 : 1 : 2 : 2 : 0.5 : 2 |
+| 263 | Unshaken | 6 · 60L 30L 90L 30L · 1 : 0.5 : 1 : 2 : 2 | 314 | Lucky Strike | 6 · 150L 30L 90L 90L · 1 : 1 : 1.5 : 2 : 0.5 |
+| 264 | Phoenix | 6 · 60L 120R 60L 90R · 1 : 2 : 1.5 : 0.5 : 2 | | | |
+| 265 | Stoneskin | 6 · 120R 90L 150R 150R · 1 : 1 : 1.5 : 2 : 0.5 | | | |
+| 266 | Cleanse | 6 · 60L 30L 120R 30R · 1 : 1 : 0.5 : 1.5 : 1 | | | |
+| 267 | Quickening | 5 · 120R 120L 30L · 1 : 2 : 2 : 2 | | | |
+
+`AddStarSmithEventEffectsUpdatePlugIn` adds every default effect number a world lacks (the 7b-1 ones too), as 7b-1's
+update did; a number the operator took keeps the operator's recipe.
+
+### Proc wire
+
+EE 36 and the Guidebook carry the new kinds with no change (kind byte, flags, values x100; a flat kind's value is its
+number x100). New:
+
+- `C1 EE AB StarSmithEffectProc`, 18 bytes, server to client: an event effect fired. Sent to the wearer and every
+  player who sees the wearer, except the rows marked "wearer" below, which only the wearer gets.
+
+  | Index | Size | Field |
+  |---|---|---|
+  | 4 | 1 | kind (the table's byte) |
+  | 5 | 1 | count: stacks, foes or 0, by kind |
+  | 6 | 2 | source: the wearer's object id |
+  | 8 | 2 | target object id; 0xFFFF none |
+  | 10 | 4 | value (signed), by kind |
+  | 14 | 1 | x of a point (the target's, or the kind's below) |
+  | 15 | 1 | y |
+  | 16 | 2 | duration, ms (0 none) |
+
+  | Kind | Target | Value | Count | Point | Duration |
+  |---|---|---|---|---|---|
+  | 45 burn started | hit one | burn damage in all | 0 | target | 3000 |
+  | 46 venom | hit one | damage a second | stacks 1-3 | target | 5000 |
+  | 47 frostbite | hit one | slow % x100 | 0 | target | 2000 |
+  | 48 thunderclap, one per foe | chained foe | damage | foes chained | foe | 0 |
+  | 49 wound opened | hit one | damage a second | 0 | target | 4000 |
+  | 50 sundered | hit one | defence -% x100 | 0 | target | 4000 |
+  | 51 vampire (wearer) | none | HP healed | 0 | wearer | 0 |
+  | 52 mana thief (wearer) | none | mana restored | 0 | wearer | 0 |
+  | 53 executioner | hit one | bonus damage | 0 | target | 0 |
+  | 54 giantslayer | hit one | bonus damage | 0 | target | 0 |
+  | 57 thorns | attacker | damage | 0 | attacker | 0 |
+  | 58 blocked | attacker | damage blocked | 0 | wearer | 0 |
+  | 59 dodged | attacker | damage dodged | 0 | wearer | 0 |
+  | 62 last stand | none | damage -% x100 | 0 | wearer | 6000 |
+  | 63 unshaken | none | ms cut off the effect | 0 | wearer | its new duration |
+  | 64 phoenix saved you | killer | HP left | 0 | wearer | 0 |
+  | 65 stoneskin (first reduced hit of a stillness) | attacker | damage -% x100 | 0 | wearer | 0 |
+  | 66 cleansed | none | the effect number ended | 0 | wearer | 0 |
+  | 72 echo | hit one | damage | 0 | target | 0 |
+  | 74 overcharge | none | bonus % x100 | 0 | wearer | 1000 |
+  | 76 splinter, one per foe | splashed foe | damage | foes | foe | 0 |
+  | 77 momentum (wearer) | none | bonus % x100 | stacks 1-5 | wearer | 2000 |
+  | 79 blink to x,y | attacker | tiles moved | 0 | destination | 0 |
+  | 81 nova | none | 0 | foes frozen | wearer | freeze ms |
+  | 82 meteor on target | hit one | damage | 0 | target | 0 |
+  | 83 lightning, one per foe | struck foe | damage | foes | foe | 0 |
+  | 84 haste | none | speed % x100 | 0 | wearer | 4000 |
+  | 85 second wind | none | HP healed | 0 | wearer | 0 |
+  | 86 time slip | none | the skill number | 0 | wearer | 0 |
+  | 87 veil | none | 0 | 0 | wearer | hidden ms |
+  | 88 retribution | stunner | damage | 0 | stunner | 0 |
+  | 89 overflow | none | bonus % x100 | 0 armed, 1 released | wearer | 1000 when released |
+  | 90 rally, one per member | buffed member | damage % x100 | members | member | 10000 |
+  | 114 lucky strike | the killed monster | jewels dropped | 0 | the drop point | 0 |
+
+  The kinds without a row (Renewal, Shieldwell, Quickening, Ruud) send nothing.
+
+**PR 7a and 7b-1 clients** keep working: they ignore EE AB, and EE 36 and the Guidebook only carry kind bytes they do
+not know, which they show as no effect.
+
+Code: `StarSmithCombat` (the hooks), `StarSmithEffects` (the kinds, worn values), `StarSmithProc` and
+`IStarSmithingViewPlugIn.SendEffectProcAsync`; the update `AddStarSmithEventEffectsUpdatePlugIn`. Tests:
+`StarSmithCombatTest`, `StarSmithEffectsTest`, `StarSmithEffectProcPacketTest`.
