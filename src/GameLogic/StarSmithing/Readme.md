@@ -798,3 +798,156 @@ A recipe's `shape` (stars) becomes `geometry`, and it gains `look`:
   neighbours, spacing) are gone.
 - A recipe's chance and catalysts no longer roll anything in the Forge (the faults are the risk); they stay in the
   configuration for the editor and a later use.
+
+## PR 7b-1 contract
+
+The contract of PR 7b-1, the effects engine while worn (Hidden-Babylon `docs/star_smithing.md` sections 13 to 16,
+catalogue `docs/star_constellations.md`), written before the code so the client and the site can build against it.
+Multi-byte numbers are little endian. An effect value on the wire is the value times 100 (signed 32-bit), as boosts.
+
+### Effects in play
+
+- A recipe may carry an **effect** `{kind, value}`: a catalogue entry and its value at Virulent, in the kind's unit
+  (table below). Recipes without one work as before; a recipe needs an outcome, a look or an effect.
+- A sealed layer gives its recipe's effect while the item is worn (an equipped slot, durability above 0), Star Smithing
+  is on, the world still has the recipe with an effect, and the effect's category switch is on. The effect is read
+  from the recipe by the layer's number (it lives in the configuration; a layer keeps only number, tier, look and
+  hull), so an edited recipe changes a worn item when its power-ups are made again (equip, map entry, a seal).
+- **Tier scaling:** Faint 20%, Hue 40%, Lustre 60%, Venom 80%, Virulent 100%, Chroma 120% of the value.
+- **Caps:** per kind, `V` = the highest value any recipe of that kind has in the world, clamped to the code ceiling.
+  Per item: the sum of its layers of that kind, at most `1.2 V` (the Chroma value). Total across the worn set: at most
+  `2.4 V` (twice the per-item cap), through the same per-player pool and capped element as the boosts ("Boosts in
+  play"), so whichever item came first the total holds, and it is recounted when one comes off.
+- **PvP**, per kind: `self` (the wearer's own stats, resources, speed and rewards) has no PvP value and counts in
+  full; `split` has its own PvP attribute and counts half against players; `half` uses an attribute that cannot tell a
+  player from a monster, so it counts half everywhere (PR 6's lower-of-both rule).
+- **Ceilings** are three times the catalogue value; a value above it is refused, and nothing in play passes
+  `1.2` (per item) or `2.4` (total) times it.
+
+| Kind (byte) | JSON | Category | Unit | Value | Ceiling | Attribute | PvP |
+|---|---|---|---|---|---|---|---|
+| 28 | `strength` | stats | % | 6 | 18 | `TotalStrength` (multiplied) | self |
+| 29 | `agility` | stats | % | 6 | 18 | `TotalAgility` (multiplied) | self |
+| 30 | `vitality` | stats | % | 6 | 18 | `TotalVitality` (multiplied) | self |
+| 31 | `energy` | stats | % | 6 | 18 | `TotalEnergy` (multiplied) | self |
+| 32 | `command` | stats | % | 6 | 18 | `TotalLeadership` (multiplied) | self |
+| 33 | `theWhole` | stats | % | 3 | 9 | the five above (multiplied) | self |
+| 34 | `lifeblood` | stats | % | 8 | 24 | `MaximumHealth` (multiplied) | self |
+| 35 | `wellspring` | stats | % | 8 | 24 | `MaximumMana` (multiplied) | self |
+| 36 | `fortitude` | stats | % | 8 | 24 | `MaximumShield` (multiplied) | self |
+| 37 | `stamina` | stats | % | 8 | 24 | `MaximumAbility` (multiplied) | self |
+| 38 | `bulwark` | stats | % | 8 | 24 | `DefensePvm` / `DefensePvp` (multiplied) | split |
+| 39 | `swiftness` | stats | flat | 12 | 36 | `AttackSpeed` and `MagicSpeed` | self |
+| 40 | `keenEdge` | offence | % | 5 | 15 | `CriticalDamageChance` | half |
+| 41 | `brilliance` | offence | % | 5 | 15 | `ExcellentDamageChance` | half |
+| 42 | `twinstrike` | offence | % | 4 | 12 | `DoubleDamageChance` | half |
+| 43 | `piercing` | offence | % | 4 | 12 | `DefenseIgnoreChance` | half |
+| 44 | `wrath` | offence | % | 6 | 18 | `FinalDamageIncreasePvm` / `StarSmithDamageIncreasePvp` | split |
+| 55 | `aegis` | defence | % | 5 | 15 | `FinalDamageReceiveDecrementPvm` / `StarSmithDamageReceiveDecrementPvp` | split |
+| 56 | `mirror` | defence | % | 6 | 18 | `DamageReflection` (every reflected hit, not only melee) | half |
+| 68 | `frugality` | skills | % | 12 | 36 | `ManaUsageReduction` and `AbilityUsageReduction` | self |
+| 105 | `fleetfoot` | movement | % | 6 | 18 | `MovementSpeedFactor` (multiplied) | self |
+| 110 | `prosperity` | fortune | % | 10 | 30 | `MoneyAmountRate` (multiplied) | self |
+| 111 | `treasure` | fortune | % | 5 | 15 | `ItemDropRateBonus` | self |
+| 112 | `wisdom` | fortune | % | 5 | 15 | `ExperienceRate` and `MasterExperienceRate` (multiplied) | self |
+| 115 | `smithsEye` | fortune | % | 15 | 45 | `StarSmithExperienceIncrease` (new): an ended attempt's experience times (1 + it), rounded down | self |
+
+The rest of the catalogue (Freedom and binding 23-27, Offence 45-54, Defence 57-66, Skill 67 and 69-78, Triggers,
+Control, Summoning, Movement 106-109, Ruud 113, Lucky Strike 114) needs hit, event or new server logic: PR 7b-2.
+
+### World switches
+
+`StarSmithingConfiguration.EffectSwitches`: one flag per category, `stats`, `offence`, `defence`, `skills`,
+`movement`, `fortune` (on by default), `triggers`, `control`, `summoning` (off by default, for 7b-2). A category off
+keeps the layers' looks and drops their effects. The switch is read with each pool's cap, so turning one off empties
+its pools at once. Category bytes: 0 stats, 1 offence, 2 defence, 3 skills, 4 movement, 5 fortune, 6 triggers,
+7 control, 8 summoning.
+
+### Default effect constellations
+
+Recipe number = 200 + the catalogue number. Like the looks: every item kind, the skill orb and scroll family, no hint,
+no outcome table, ingredients lost on a fail, 10 experience per base placement, look 0 (the catalogue gives these no
+colour), the default extension (90 degrees against the last turn, half the first length). Shapes are the catalogue's
+exactly (`nodes · turns · lengths`); the value is its Virulent value:
+
+| # | Name | Shape | Exp |
+|---|---|---|---|
+| 228 | Strength | 5 · 90R 30L 150R · 1 : 2 : 1.5 : 1 | 50 |
+| 229 | Agility | 4 · 120L 90R · 1 : 0.5 : 1 | 40 |
+| 230 | Vitality | 5 · 60R 150R 30R · 1 : 0.5 : 2 : 1 | 50 |
+| 231 | Energy | 5 · 30L 120L 90L · 1 : 2 : 1 : 0.5 | 50 |
+| 232 | Command | 4 · 60R 90L · 1 : 1.5 : 2 | 40 |
+| 233 | The Whole | 5 · 30L 150L 60R · 1 : 1.5 : 2 : 1 | 50 |
+| 234 | Lifeblood | 4 · 90L 120L · 1 : 2 : 0.5 | 40 |
+| 235 | Wellspring | 4 · 60R 150R · 1 : 0.5 : 1.5 | 40 |
+| 236 | Fortitude | 5 · 90R 30L 90R · 1 : 0.5 : 1.5 : 1.5 | 50 |
+| 237 | Stamina | 5 · 150L 90R 60L · 1 : 0.5 : 2 : 1 | 50 |
+| 238 | Bulwark | 4 · 60L 120R · 1 : 2 : 1 | 40 |
+| 239 | Swiftness | 4 · 60L 30R · 1 : 1.5 : 2 | 40 |
+| 240 | Keen Edge | 5 · 150L 150R 30L · 1 : 1.5 : 0.5 : 1.5 | 50 |
+| 241 | Brilliance | 6 · 30L 150R 120L 30R · 1 : 1 : 2 : 2 : 0.5 | 60 |
+| 242 | Twinstrike | 6 · 60R 150R 90R 150R · 1 : 2 : 2 : 1.5 : 0.5 | 60 |
+| 243 | Piercing | 5 · 120L 30R 120R · 1 : 0.5 : 0.5 : 1.5 | 50 |
+| 244 | Wrath | 6 · 60R 60L 120R 120L · 1 : 0.5 : 2 : 0.5 : 1 | 60 |
+| 255 | Aegis | 5 · 120L 30L 30L · 1 : 0.5 : 1.5 : 1.5 | 50 |
+| 256 | Mirror | 5 · 90R 150R 120R · 1 : 1 : 1 : 1.5 | 50 |
+| 268 | Frugality | 5 · 150L 120R 30R · 1 : 1 : 1.5 : 0.5 | 50 |
+| 305 | Fleetfoot | 7 · 90R 60R 150R 150R 120R · 1 : 1.5 : 1.5 : 1 : 1.5 : 2 | 70 |
+| 310 | Prosperity | 7 · 90R 150R 120R 90L 150L · 1 : 1 : 0.5 : 2 : 1 : 0.5 | 70 |
+| 311 | Treasure | 7 · 30L 60L 90R 30R 30R · 1 : 0.5 : 0.5 : 2 : 1.5 : 0.5 | 70 |
+| 312 | Wisdom | 6 · 150R 60R 120R 150R · 1 : 2 : 0.5 : 2 : 0.5 | 60 |
+| 315 | Smith's Eye | 7 · 120R 90L 30L 90L 30R · 1 : 1 : 0.5 : 1 : 1.5 : 1 | 70 |
+
+`AddStarSmithEffectsUpdatePlugIn` adds every default number a world lacks; a number the operator took keeps the
+operator's recipe, and nothing else changes. The switches need no update (a stored configuration without them reads
+the defaults). No migration: layers already persist number and tier, effects live in the configuration.
+
+### Effect wire
+
+- `C2 EE 36 ItemCustomizationDetail` grows from 600 to 640 bytes: 600 the layers' effects, 4 x 10 in the order of the
+  layers (451/452), unused zero:
+
+  | Index | Size | Field |
+  |---|---|---|
+  | 0 | 1 | kind (the table's byte; 0 the layer has no effect) |
+  | 1 | 1 | flags: 1 in effect (Star Smithing on and the category's switch on) |
+  | 2 | 4 | the value against monsters, x100: the layer's tier-scaled value after the PvP rule, at most the per-item cap |
+  | 6 | 4 | the value against players, x100 (equal for `self`) |
+
+  The total cap across the set is not applied here: the client sums the worn items and caps by the Guidebook's
+  numbers.
+- `C2 EE 90 StarSmithGuidebook`: a found row's shape line (kind 4) carries its effect in bytes that were zero:
+
+  | Index | Size | Field |
+  |---|---|---|
+  | 56 | 1 | effect kind (0 none) |
+  | 57 | 1 | category |
+  | 58 | 1 | flags: 1 the category's switch is on |
+  | 59 | 1 | unit: 0 percent, 1 flat |
+  | 60 | 4 | value at Virulent against monsters, x100 (after the PvP rule) |
+  | 64 | 4 | value at Virulent against players, x100 |
+  | 68 | 7 | zero |
+
+  The client shows tier n as the value x (20, 40, 60, 80, 100, 120)[n] / 100, the per-item cap as the Chroma value,
+  the total cap as twice it.
+
+**PR 7a clients** keep working: EE 36 grows at its end and the shape line uses bytes they read as zero; they show no
+effects.
+
+### Effect configuration JSON
+
+A recipe gains `effect` (null or absent: none); the bridge's config gains `effectSwitches`:
+
+```json
+{
+  "recipes": [{ "number": 228, "name": "Strength", "look": "none", "effect": { "kind": "strength", "value": 6 } }],
+  "effectSwitches": { "stats": true, "offence": true, "defence": true, "skills": true, "movement": true,
+                      "fortune": true, "triggers": false, "control": false, "summoning": false }
+}
+```
+
+- `effect.kind`: a JSON name of the table; `effect.value` in the kind's unit, two decimals, more than 0 and at most the
+  ceiling (fields `recipes[i].effect.kind`, `recipes[i].effect.value`). At load a recipe with a bad effect is dropped.
+- `smithing.config` also answers `"effects": [{ "kind", "byte", "category", "unit", "value", "ceiling", "pvp" }]`
+  (the table above) for the editor; `smithing.setConfig` takes `effectSwitches` like `recipes` and `balance` (left
+  out: kept).
