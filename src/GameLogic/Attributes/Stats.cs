@@ -1016,6 +1016,11 @@ public class Stats
     public static AttributeDefinition StarSmithExperienceIncrease { get; } = new(new Guid("5E1A2C3D-7B6F-4E21-9C4A-2D8F1B3E6A03"), "Star Smith Experience Increase", "The Star Smithing experience increase of worn constellations, as a factor.");
 
     /// <summary>
+    /// Gets the flag of a player monsters do not pick as a target, e.g. under Veil (StarSmithing/Readme.md, PR 7b-2); other players still see it.
+    /// </summary>
+    public static AttributeDefinition IsHiddenFromMonsters { get; } = new(new Guid("5E1A2C3D-7B6F-4E21-9C4A-2D8F1B3E6A04"), "Is hidden from monsters", "Monsters don't pick the player as a target while this value is > 0.");
+
+    /// <summary>
     /// Gets the defense base attribute definition.
     /// </summary>
     /// <remarks>

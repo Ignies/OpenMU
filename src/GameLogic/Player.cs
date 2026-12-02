@@ -843,6 +843,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         }
 
         var hitInfo = this.ApplyDamageFactorOfPlugIns(attacker, await attacker.CalculateDamageAsync(this, skill, isCombo, damageFactor).ConfigureAwait(false));
+        var starSmithCombat = StarSmithing.StarSmithCombat.Of(this.GameContext);
+        if (starSmithCombat is not null)
+        {
+            hitInfo = await starSmithCombat.BeforeHitAsync(attacker, this, skill, hitInfo).ConfigureAwait(false);
+        }
 
         if (skill?.Skill is not { } attackSkill || attackSkill.DamageType != DamageType.Fenrir)
         {
@@ -877,6 +882,10 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         }
 
         await this.HitAsync(hitInfo, attacker, skill?.Skill, isFinalStreakHit).ConfigureAwait(false);
+        if (starSmithCombat is not null)
+        {
+            await starSmithCombat.AfterHitAsync(attacker, this, skill, hitInfo).ConfigureAwait(false);
+        }
 
         bool isPvpDamage = attacker is Player or IPlayerSurrogate;
         float damage = isPvpDamage ? hitInfo.TotalDamage : attacker.Attributes[Stats.MinimumPhysBaseDmg];
@@ -1269,9 +1278,15 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
             return false;
         }
 
+        var manaWasFull = this.Attributes![Stats.CurrentMana] >= this.Attributes[Stats.MaximumMana];
         foreach (var requirement in skill.ConsumeRequirements)
         {
             this.Attributes![requirement.Attribute] -= this.GetRequiredValue(requirement, skillEntry);
+        }
+
+        if (StarSmithing.StarSmithCombat.Of(this.GameContext) is { } starSmithCombat)
+        {
+            await starSmithCombat.OnSkillCastAsync(this, skill, manaWasFull).ConfigureAwait(false);
         }
 
         return true;
@@ -1784,6 +1799,13 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         }
 
         this.GameContext.PlugInManager.GetPlugInPoint<IAttackableGotHitPlugIn>()?.AttackableGotHit(this, attacker, hitInfo);
+
+        // Phoenix (Star Smithing) may keep the player alive.
+        if (this.Attributes[Stats.CurrentHealth] < 1
+            && StarSmithing.StarSmithCombat.Of(this.GameContext) is { } starSmithCombat)
+        {
+            await starSmithCombat.TrySaveFromDeathAsync(this, attacker).ConfigureAwait(false);
+        }
 
         if (this.Attributes[Stats.CurrentHealth] < 1)
         {

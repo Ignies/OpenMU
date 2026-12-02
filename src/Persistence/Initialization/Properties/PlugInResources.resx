@@ -798,6 +798,12 @@
   <data name="AddStarSmithEffectsUpdatePlugIn_Description" xml:space="preserve">
     <value>This update adds the 25 effect constellations of Star Smithing (numbers 228 to 315: empowered stats, offence, defence, frugality, movement and fortune), each with its shape and its effect while worn. Recipes the operator made or changed stay; a number already taken is never overwritten.</value>
   </data>
+  <data name="AddStarSmithEventEffectsUpdatePlugIn_Name" xml:space="preserve">
+    <value>Add the Star Smith event constellations</value>
+  </data>
+  <data name="AddStarSmithEventEffectsUpdatePlugIn_Description" xml:space="preserve">
+    <value>This update adds the 38 Star Smithing constellations that act on a hit or an event (numbers 245 to 314: burn, venom, frost, bleed, life steal, thorns, block and dodge, last stand, phoenix, the skill and kill triggers, Ruud and Lucky Strike), each with its shape and effect, and any other default effect constellation a world lacks. Triggers stay off until the world turns them on. Recipes the operator made or changed stay; a number already taken is never overwritten.</value>
+  </data>
   <data name="AddSeason21NewPowerUpdatePlugIn_Name" xml:space="preserve">
     <value>Add the New Power of Season 21</value>
   </data>

@@ -131,7 +131,7 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
         }
 
         var possibleTargets = tempObservers.OfType<IAttackable>()
-            .Where(a => a.IsActive() && !a.IsAtSafezone() && a is not Player { IsInvisible: true })
+            .Where(a => a.IsActive() && !a.IsAtSafezone() && a is not Player { IsInvisible: true } && !IsHiddenFromMonsters(a))
             .ToList();
 
         // Also consider summoned monsters belonging to players in range.
@@ -292,6 +292,11 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
     }
 
     /// <summary>
+    /// Whether a player is hidden from monsters, e.g. by Veil (Star Smithing).
+    /// </summary>
+    private static bool IsHiddenFromMonsters(IAttackable target) => target is Player { Attributes: { } attributes } && attributes[Stats.IsHiddenFromMonsters] > 0;
+
+    /// <summary>
     /// Returns <c>true</c> if the current target is still a valid attack candidate.
     /// </summary>
     private bool IsCurrentTargetValid()
@@ -299,6 +304,7 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
         return this.CurrentTarget is not null
                && this.CurrentTarget.IsAlive
                && this.CurrentTarget is not Player { IsInvisible: true }
+               && !IsHiddenFromMonsters(this.CurrentTarget)
                && !this.CurrentTarget.IsTeleporting
                && !this.CurrentTarget.IsAtSafezone()
                && this.CurrentTarget.IsInRange(this.Monster.Position, this.Npc.Definition.ViewRange)

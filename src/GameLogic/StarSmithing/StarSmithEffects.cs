@@ -8,7 +8,7 @@ using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
 
 /// <summary>
-/// The effect kinds of PR 7b-1 (Readme.md "PR 7b-1 contract"): their facts, the tier scaling and the attributes they
+/// The effect kinds (Readme.md "PR 7b-1 contract", "PR 7b-2 contract"): their facts, the tier scaling and the attributes they
 /// feed.
 /// </summary>
 public static class StarSmithEffects
@@ -37,15 +37,56 @@ public static class StarSmithEffects
         new(StarSmithEffectKind.Twinstrike, StarSmithEffectCategory.Offence, false, 4, StarSmithEffectPvp.Half),
         new(StarSmithEffectKind.Piercing, StarSmithEffectCategory.Offence, false, 4, StarSmithEffectPvp.Half),
         new(StarSmithEffectKind.Wrath, StarSmithEffectCategory.Offence, false, 6, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.EmberBite, StarSmithEffectCategory.Offence, false, 8, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.VenomBite, StarSmithEffectCategory.Offence, false, 10, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Frostbite, StarSmithEffectCategory.Offence, false, 20, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Thunderclap, StarSmithEffectCategory.Offence, false, 8, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Bleed, StarSmithEffectCategory.Offence, false, 10, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Sundering, StarSmithEffectCategory.Offence, false, 10, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Vampire, StarSmithEffectCategory.Offence, false, 3, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.ManaThief, StarSmithEffectCategory.Offence, false, 3, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Executioner, StarSmithEffectCategory.Offence, false, 15, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Giantslayer, StarSmithEffectCategory.Offence, false, 10, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.Aegis, StarSmithEffectCategory.Defence, false, 5, StarSmithEffectPvp.Split),
         new(StarSmithEffectKind.Mirror, StarSmithEffectCategory.Defence, false, 6, StarSmithEffectPvp.Half),
+        new(StarSmithEffectKind.Thorns, StarSmithEffectCategory.Defence, false, 20, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Ward, StarSmithEffectCategory.Defence, false, 5, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Evasion, StarSmithEffectCategory.Defence, false, 4, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Renewal, StarSmithEffectCategory.Defence, false, 50, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Shieldwell, StarSmithEffectCategory.Defence, false, 50, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.LastStand, StarSmithEffectCategory.Defence, false, 30, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Unshaken, StarSmithEffectCategory.Defence, false, 40, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Phoenix, StarSmithEffectCategory.Defence, false, 20, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Stoneskin, StarSmithEffectCategory.Defence, false, 10, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Cleanse, StarSmithEffectCategory.Defence, false, 25, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Quickening, StarSmithEffectCategory.Skills, false, 10, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.Frugality, StarSmithEffectCategory.Skills, false, 12, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Echo, StarSmithEffectCategory.Skills, false, 5, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Overcharge, StarSmithEffectCategory.Skills, false, 25, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Splinter, StarSmithEffectCategory.Skills, false, 20, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Momentum, StarSmithEffectCategory.Skills, false, 2, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Blink, StarSmithEffectCategory.Triggers, true, 6, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Nova, StarSmithEffectCategory.Triggers, true, 2, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Meteor, StarSmithEffectCategory.Triggers, false, 6, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.LightningCall, StarSmithEffectCategory.Triggers, true, 3, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Haste, StarSmithEffectCategory.Triggers, false, 20, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.SecondWind, StarSmithEffectCategory.Triggers, false, 3, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.TimeSlip, StarSmithEffectCategory.Triggers, false, 4, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Veil, StarSmithEffectCategory.Triggers, true, 3, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Retribution, StarSmithEffectCategory.Triggers, false, 10, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Overflow, StarSmithEffectCategory.Triggers, false, 20, StarSmithEffectPvp.Split),
+        new(StarSmithEffectKind.Rally, StarSmithEffectCategory.Triggers, false, 10, StarSmithEffectPvp.Split),
         new(StarSmithEffectKind.Fleetfoot, StarSmithEffectCategory.Movement, false, 6, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.Prosperity, StarSmithEffectCategory.Fortune, false, 10, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.Treasure, StarSmithEffectCategory.Fortune, false, 5, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.Wisdom, StarSmithEffectCategory.Fortune, false, 5, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Ruud, StarSmithEffectCategory.Fortune, false, 10, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.LuckyStrike, StarSmithEffectCategory.Fortune, false, 1, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.SmithsEye, StarSmithEffectCategory.Fortune, false, 15, StarSmithEffectPvp.Self),
     }.ToDictionary(d => d.Kind);
+
+    /// <summary>The worn value attributes of the event kinds (PR 7b-2): per kind (its byte), against monsters (0) and players (1).</summary>
+    private static readonly AttributeDefinition?[,] WornValues = CreateWornValues();
 
     /// <summary>Gets every kind's facts, by catalogue number.</summary>
     public static IReadOnlyCollection<StarSmithEffectDefinition> All => ByKind.Values;
@@ -84,6 +125,24 @@ public static class StarSmithEffects
         StarSmithEffectPvp.Half => 0.5,
         _ => 1,
     };
+
+    /// <summary>
+    /// Whether a kind is read by an event hook (PR 7b-2) from its worn value rather than fed into an existing attribute.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>True for an event kind.</returns>
+    public static bool IsEventKind(StarSmithEffectKind kind) => WornValues[(int)kind, 0] is not null;
+
+    /// <summary>
+    /// The worn value attribute of an event kind (Readme.md "PR 7b-2 contract"): a percent kind's value as a factor, a
+    /// flat kind's as its number, capped in total. A kind without a PvP value has one attribute for both.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <param name="pvp">Whether against players.</param>
+    /// <returns>The attribute.</returns>
+    public static AttributeDefinition Worn(StarSmithEffectKind kind, bool pvp)
+        => WornValues[(int)kind, pvp && Definition(kind).Pvp == StarSmithEffectPvp.Split ? 1 : 0]
+           ?? throw new ArgumentException($"{kind} has no worn value.", nameof(kind));
 
     /// <summary>
     /// The experience of an ended attempt raised by Smith's Eye.
@@ -139,7 +198,37 @@ public static class StarSmithEffects
             StarSmithEffectKind.Treasure => [Share(Stats.ItemDropRateBonus)],
             StarSmithEffectKind.Wisdom => [Times(Stats.ExperienceRate), Times(Stats.MasterExperienceRate)],
             StarSmithEffectKind.SmithsEye => [Share(Stats.StarSmithExperienceIncrease)],
+            StarSmithEffectKind.Renewal => [Times(Stats.HealthRecoveryMultiplier), Times(Stats.HealthRecoveryAbsolute)],
+            StarSmithEffectKind.Shieldwell => [Times(Stats.ShieldRecoveryMultiplier), Times(Stats.ShieldRecoveryAbsolute)],
+            _ when IsEventKind(kind) => [Definition(kind).Flat ? Flat(Worn(kind, pvp)) : Share(Worn(kind, pvp))],
             _ => [],
         };
+    }
+
+    private static AttributeDefinition?[,] CreateWornValues()
+    {
+        StarSmithEffectKind[] kinds =
+        [
+            StarSmithEffectKind.EmberBite, StarSmithEffectKind.VenomBite, StarSmithEffectKind.Frostbite, StarSmithEffectKind.Thunderclap,
+            StarSmithEffectKind.Bleed, StarSmithEffectKind.Sundering, StarSmithEffectKind.Vampire, StarSmithEffectKind.ManaThief,
+            StarSmithEffectKind.Executioner, StarSmithEffectKind.Giantslayer, StarSmithEffectKind.Thorns, StarSmithEffectKind.Ward,
+            StarSmithEffectKind.Evasion, StarSmithEffectKind.LastStand, StarSmithEffectKind.Unshaken, StarSmithEffectKind.Phoenix,
+            StarSmithEffectKind.Stoneskin, StarSmithEffectKind.Cleanse, StarSmithEffectKind.Quickening, StarSmithEffectKind.Echo,
+            StarSmithEffectKind.Overcharge, StarSmithEffectKind.Splinter, StarSmithEffectKind.Momentum, StarSmithEffectKind.Blink,
+            StarSmithEffectKind.Nova, StarSmithEffectKind.Meteor, StarSmithEffectKind.LightningCall, StarSmithEffectKind.Haste,
+            StarSmithEffectKind.SecondWind, StarSmithEffectKind.TimeSlip, StarSmithEffectKind.Veil, StarSmithEffectKind.Retribution,
+            StarSmithEffectKind.Overflow, StarSmithEffectKind.Rally, StarSmithEffectKind.Ruud, StarSmithEffectKind.LuckyStrike,
+        ];
+        var worn = new AttributeDefinition?[byte.MaxValue + 1, 2];
+        foreach (var kind in kinds)
+        {
+            for (var pvp = 0; pvp < 2; pvp++)
+            {
+                var index = ((int)kind * 2) + pvp;
+                worn[(int)kind, pvp] = new AttributeDefinition(new Guid($"5E1A2C3D-7B6F-4E21-9C4A-2D8F1B3E9{index:X3}"), $"Star Smith {kind} ({(pvp == 0 ? "PvE" : "PvP")})", "The worn value of a constellation effect on a hit or an event, after the total cap.");
+            }
+        }
+
+        return worn;
     }
 }

@@ -19,7 +19,7 @@ using GuidebookEntry = MUnique.OpenMU.GameLogic.StarSmithing.StarSmithGuidebookE
 using SmithState = MUnique.OpenMU.GameLogic.StarSmithing.StarSmithState;
 
 /// <summary>
-/// Sends Star Smithing to the Babylon client (EE 91, EE 92, EE 97, EE 98, EE 9D-9F).
+/// Sends Star Smithing to the Babylon client (EE 91, EE 92, EE 97, EE 98, EE 9D-9F, EE AB).
 /// </summary>
 [PlugIn]
 [Display(Name = nameof(PlugInResources.StarSmithingBabylonPlugIn_Name), Description = nameof(PlugInResources.StarSmithingBabylonPlugIn_Description), ResourceType = typeof(PlugInResources))]
@@ -77,6 +77,36 @@ public class StarSmithingBabylonPlugIn : IStarSmithingViewPlugIn
                 Experience = (uint)Math.Clamp(state.Experience, 0, uint.MaxValue),
                 NextLevelExperience = (uint)Math.Clamp(state.NextLevelExperience, 0, uint.MaxValue),
                 HammerDurability = (byte)Math.Clamp(state.HammerDurability, 0, byte.MaxValue),
+            };
+            return size;
+        }
+
+        await connection.SendAsync(Write).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask SendEffectProcAsync(StarSmithProc proc)
+    {
+        if (this._player.Connection is not { } connection)
+        {
+            return;
+        }
+
+        var source = proc.Source.GetId(this._player);
+        var target = proc.Target is { } other ? other.GetId(this._player) : ushort.MaxValue;
+        int Write()
+        {
+            var size = StarSmithEffectProcRef.Length;
+            _ = new StarSmithEffectProcRef(connection.Output.GetSpan(size)[..size])
+            {
+                Kind = (byte)proc.Kind,
+                Count = proc.Count,
+                SourceId = source,
+                TargetId = target,
+                Value = unchecked((uint)proc.Value),
+                X = proc.At.X,
+                Y = proc.At.Y,
+                DurationMs = (ushort)Math.Clamp(proc.DurationMs, 0, ushort.MaxValue),
             };
             return size;
         }

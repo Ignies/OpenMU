@@ -53,7 +53,14 @@ public class AddStarSmithEffectsUpdatePlugIn : UpdatePlugInBase
     }
 
     /// <inheritdoc />
-    protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
+    protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration) => AddMissingAsync(gameConfiguration);
+
+    /// <summary>
+    /// Adds the missing default effect constellations to the stored configuration (PR 7b-1 and 7b-2 updates).
+    /// </summary>
+    /// <param name="gameConfiguration">The game configuration.</param>
+    /// <returns>The task.</returns>
+    internal static ValueTask AddMissingAsync(GameConfiguration gameConfiguration)
     {
         if (gameConfiguration.PlugInConfigurations.FirstOrDefault(c => c.TypeId == typeof(StarSmithingFeaturePlugIn).GUID) is not { } smithing)
         {

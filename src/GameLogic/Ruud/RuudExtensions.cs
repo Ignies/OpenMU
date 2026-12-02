@@ -31,6 +31,7 @@ public static class RuudExtensions
             return 0;
         }
 
+        amount = StarSmithing.StarSmithCombat.RuudFound(player, amount);
         var maximum = RuudFeaturePlugIn.Get(player.GameContext)?.Configuration?.MaximumRuud ?? int.MaxValue;
         var added = (int)Math.Clamp((long)character.Ruud + amount, 0, Math.Max(maximum, character.Ruud)) - character.Ruud;
         if (added <= 0)

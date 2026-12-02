@@ -173,7 +173,7 @@ public class StarSmithEffectsTest
     }
 
     /// <summary>
-    /// The 25 effect constellations of PR 7b-1 are default recipes 200 + their catalogue number, with the catalogue's
+    /// The effect constellations of PR 7b-1 and 7b-2 are default recipes 200 + their catalogue number, with the catalogue's
     /// shape, its Virulent value, no look, no outcome table and the default extension; with the boost and looks
     /// recipes they pass the validator, so no two shapes can match one drawing.
     /// </summary>
@@ -183,7 +183,7 @@ public class StarSmithEffectsTest
         var effects = StarSmithingConfiguration.DefaultRecipes().Where(r => r.Effect is not null).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(effects.Select(r => (int)r.Number), Is.EqualTo(new[] { 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 255, 256, 268, 305, 310, 311, 312, 315 }));
+            Assert.That(effects.Select(r => (int)r.Number), Is.EqualTo(new[] { 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 272, 274, 276, 277, 279, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 305, 310, 311, 312, 313, 314, 315 }));
             Assert.That(effects.All(r => r.Number == 200 + (int)r.Effect!.Kind), Is.True);
             Assert.That(effects.All(r => r.Effect!.Value == StarSmithEffects.Definition(r.Effect.Kind).Value), Is.True);
             Assert.That(effects.All(r => r is { Look: StarSmithLook.None, Outcomes.Count: 0, HintKind: StarSmithHintKind.None, Targets: StarSmithingConfiguration.AnyItem }), Is.True);
