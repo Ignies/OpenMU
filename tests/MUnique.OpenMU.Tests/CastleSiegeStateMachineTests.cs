@@ -551,6 +551,59 @@ public class CastleSiegeStateMachineTests
     }
 
     /// <summary>
+    /// A game server which lists the siege map but leaves it to the game server with the lowest id (the castle server,
+    /// <see cref="IMapHostLocator.IsHostedByAnother"/>) never owns the siege, even when it runs the task first: the
+    /// siege's NPCs spawn on the owner's map, which the players of the other game servers then enter.
+    /// </summary>
+    [Test]
+    public async ValueTask GameServerLeavingTheSiegeMapNeverOwnsTheSiegeAsync()
+    {
+        var fixture = await CreateFixtureAsync().ConfigureAwait(false);
+        var siegeMap = fixture.GameConfiguration.CastleSiegeConfiguration!.CastleSiegeMapDefinition ??= new GameMapDefinition { Number = 30 };
+        var second = new Mock<IGameServerContext>();
+        second.SetupGet(game => game.Id).Returns(2);
+        second.SetupGet(game => game.Configuration).Returns(fixture.GameConfiguration);
+        second.SetupGet(game => game.PersistenceContextProvider).Returns(fixture.PersistenceContextProvider);
+        second.SetupGet(game => game.LoggerFactory).Returns(NullLoggerFactory.Instance);
+        second.SetupGet(game => game.ServerTimeZone).Returns(TimeZoneInfo.Utc);
+        var withSiegeMap = new Mock<GameServerConfiguration>();
+        withSiegeMap.SetupGet(server => server.Maps).Returns(new List<GameMapDefinition> { siegeMap });
+        second.SetupGet(game => game.ServerConfiguration).Returns(withSiegeMap.Object);
+        var locator = new Mock<IMapHostLocator>();
+        locator.Setup(l => l.IsHostedByAnother(second.Object, (ushort)siegeMap.Number)).Returns(true);
+        second.SetupGet(game => game.MapHostLocator).Returns(locator.Object);
+        var timeProvider = new ManualTimeProvider(new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero));
+        var plugIn = new CastleSiegePlugIn(timeProvider);
+
+        await plugIn.ExecuteTaskAsync(second.Object).ConfigureAwait(false);
+        await plugIn.ExecuteTaskAsync(fixture.GameContext.Object).ConfigureAwait(false);
+
+        Assert.That(plugIn.GetContext(second.Object)!.GameContext, Is.SameAs(fixture.GameContext.Object));
+    }
+
+    /// <summary>
+    /// The administration snapshot names the game server which runs the siege and hosts its map.
+    /// </summary>
+    [Test]
+    public async ValueTask AdministrationSnapshotNamesTheHostingGameServerAsync()
+    {
+        var fixture = await CreateFixtureAsync().ConfigureAwait(false);
+        var guildServer = new Mock<IGuildServer>();
+        guildServer
+            .Setup(server => server.GetPersistentGuildNamesAsync(It.IsAny<IReadOnlyCollection<Guid>>()))
+            .Returns(ValueTask.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>()));
+        var server = fixture.GameContext.As<IGameServerContext>();
+        server.SetupGet(game => game.Id).Returns(4);
+        server.SetupGet(game => game.GuildServer).Returns(guildServer.Object);
+        var plugIn = new CastleSiegePlugIn(new ManualTimeProvider(new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero)));
+        await plugIn.ExecuteTaskAsync(fixture.GameContext.Object).ConfigureAwait(false);
+
+        var snapshot = await new CastleSiegeAdministration(plugIn).GetSnapshotAsync(fixture.GameContext.Object).ConfigureAwait(false);
+
+        Assert.That(snapshot!.HostServerId, Is.EqualTo((byte)4));
+    }
+
+    /// <summary>
     /// Verifies that a state transition is reported to the <see cref="ICastleSiegeStateChangedPlugIn"/>.
     /// </summary>
     [Test]

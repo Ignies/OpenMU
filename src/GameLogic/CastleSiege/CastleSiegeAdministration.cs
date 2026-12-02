@@ -68,7 +68,8 @@ public sealed class CastleSiegeAdministration
                         registration.Marks,
                         registration.RegistrationOrder))
                     .ToList(),
-                CreateNpcSnapshots(context));
+                CreateNpcSnapshots(context),
+                (context.GameContext as IGameServerContext)?.Id);
         }
         finally
         {

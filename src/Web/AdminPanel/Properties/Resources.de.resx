@@ -987,6 +987,9 @@
   <data name="CastleSiegeUnoccupied" xml:space="preserve">
     <value>Unbesetzt</value>
   </data>
+  <data name="CastleSiegeHostServer" xml:space="preserve">
+    <value>Läuft auf Game-Server</value>
+  </data>
   <data name="CastleSiegeRegistrations" xml:space="preserve">
     <value>Registrierungen</value>
   </data>

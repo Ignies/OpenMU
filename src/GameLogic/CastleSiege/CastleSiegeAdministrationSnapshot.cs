@@ -21,6 +21,7 @@ using MUnique.OpenMU.DataModel.Configuration;
 /// <param name="TributeMoney">The accumulated tribute.</param>
 /// <param name="Registrations">The registered guilds.</param>
 /// <param name="Npcs">The configured Castle Siege NPCs.</param>
+/// <param name="HostServerId">The game server which runs the siege and hosts its map, the lowest one listing it.</param>
 public sealed record CastleSiegeAdministrationSnapshot(
     CastleSiegeState State,
     DateTime StateStartTimeUtc,
@@ -33,4 +34,5 @@ public sealed record CastleSiegeAdministrationSnapshot(
     int HuntTax,
     long TributeMoney,
     IReadOnlyList<CastleSiegeRegistrationSnapshot> Registrations,
-    IReadOnlyList<CastleSiegeNpcAdministrationSnapshot> Npcs);
+    IReadOnlyList<CastleSiegeNpcAdministrationSnapshot> Npcs,
+    byte? HostServerId = null);

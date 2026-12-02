@@ -1035,6 +1035,9 @@
   <data name="CastleSiegeUnoccupied" xml:space="preserve">
     <value>未被占领</value>
   </data>
+  <data name="CastleSiegeHostServer" xml:space="preserve">
+    <value>承载游戏服务器</value>
+  </data>
   <data name="CastleSiegeRegistrations" xml:space="preserve">
     <value>已报名战盟数</value>
   </data>

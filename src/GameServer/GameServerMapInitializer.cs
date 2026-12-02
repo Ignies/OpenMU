@@ -15,6 +15,8 @@ internal class GameServerMapInitializer : MapInitializer
 {
     private readonly GameServerDefinition _serverDefinition;
 
+    private readonly Func<ushort, bool>? _isHostedByAnother;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="GameServerMapInitializer" /> class.
     /// </summary>
@@ -22,10 +24,12 @@ internal class GameServerMapInitializer : MapInitializer
     /// <param name="logger">The logger.</param>
     /// <param name="dropGenerator">The drop generator.</param>
     /// <param name="configurationChangeMediator">The configuration change mediator.</param>
-    public GameServerMapInitializer(GameServerDefinition serverDefinition, ILogger<GameServerMapInitializer> logger, IDropGenerator dropGenerator, IConfigurationChangeMediator configurationChangeMediator)
+    /// <param name="isHostedByAnother">Determines whether a listed map is left to another game server, which hosts it alone.</param>
+    public GameServerMapInitializer(GameServerDefinition serverDefinition, ILogger<GameServerMapInitializer> logger, IDropGenerator dropGenerator, IConfigurationChangeMediator configurationChangeMediator, Func<ushort, bool>? isHostedByAnother = null)
         : base(serverDefinition.GameConfiguration ?? throw new InvalidOperationException("GameServerDefinition requires a GameConfiguration"), logger, dropGenerator, configurationChangeMediator)
     {
         this._serverDefinition = serverDefinition;
+        this._isHostedByAnother = isHostedByAnother;
     }
 
     /// <summary>
@@ -35,6 +39,11 @@ internal class GameServerMapInitializer : MapInitializer
     /// <returns>The game map definition.</returns>
     protected override GameMapDefinition? GetMapDefinition(ushort mapNumber)
     {
+        if (this._isHostedByAnother?.Invoke(mapNumber) is true)
+        {
+            return null;
+        }
+
         return this._serverDefinition.ServerConfiguration?.Maps.FirstOrDefault(map => map.Number == mapNumber);
     }
 }

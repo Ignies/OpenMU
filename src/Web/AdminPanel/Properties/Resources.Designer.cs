@@ -2146,6 +2146,15 @@ namespace MUnique.OpenMU.Web.AdminPanel.Properties {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Hosted by game server.
+        /// </summary>
+        public static string CastleSiegeHostServer {
+            get {
+                return ResourceManager.GetString("CastleSiegeHostServer", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Registrations.
         /// </summary>
         public static string CastleSiegeRegistrations {
