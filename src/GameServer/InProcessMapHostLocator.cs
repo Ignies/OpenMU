@@ -51,4 +51,21 @@ public sealed class InProcessMapHostLocator : IMapHostLocator
 
         return null;
     }
+
+    /// <inheritdoc />
+    public bool IsHostedByAnother(IGameServerContext requester, ushort mapNumber)
+    {
+        if (requester.Configuration.CastleSiegeConfiguration is not { Enabled: true, CastleSiegeMapDefinition: { } siegeMap }
+            || siegeMap.Number != mapNumber)
+        {
+            return false;
+        }
+
+        return this._gameServers.Values
+            .OfType<IGameServerContextProvider>()
+            .Select(provider => provider.Context)
+            .Any(context => context.Id < requester.Id
+                            && context.Configuration == requester.Configuration
+                            && context.ServerConfiguration.Maps.Any(map => map.Number == siegeMap.Number));
+    }
 }

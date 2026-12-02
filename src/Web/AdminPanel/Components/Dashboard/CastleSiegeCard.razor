@@ -17,6 +17,8 @@
                 <dd class="col-7">@snapshot.StateEndTimeUtc.ToString("u")</dd>
                 <dt class="col-5 fw-normal text-body-secondary">@Resources.CastleSiegeOwner</dt>
                 <dd class="col-7">@(snapshot.IsOccupied ? snapshot.OwnerGuildName ?? snapshot.OwnerGuildId?.ToString() : Resources.CastleSiegeUnoccupied)</dd>
+                <dt class="col-5 fw-normal text-body-secondary">@Resources.CastleSiegeHostServer</dt>
+                <dd class="col-7">@(snapshot.HostServerId?.ToString() ?? "-")</dd>
                 <dt class="col-5 fw-normal text-body-secondary">@Resources.CastleSiegeRegistrations</dt>
                 <dd class="col-7 mb-0">@snapshot.Registrations.Count</dd>
             </dl>
