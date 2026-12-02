@@ -1199,7 +1199,7 @@ and `control` (the same chance against a player, only where `controlPvp` is on, 
 | 71 | `volley` | 3 | projectiles | 1 | self | a multi-projectile skill (`ProjectileCount` above 1) fires round(x) more (`DeferredHitScheduler.GetExtraProjectiles`) |
 | 73 | `lingering` | 3 | % | 25 | self | a buff skill (`SkillType.Buff`) the wearer casts lasts x% longer (`ApplyMagicEffectAsync`) |
 | 75 | `pull` | 3 | tiles | 1 | pveOnly | an area skill hit draws the monster round(x) tiles toward the wearer, never closer than 1 tile, once a second a monster; never a monster immune to debuffs (`AfterHitAsync`) |
-| 78 | `focus` | 3 | % | 25 | self | worn value only: OpenMU keeps no charge time, the client charges x% faster |
+| 78 | `focus` | 3 | % | 25 | self | Nova, OpenMU's one charged skill, charges x% faster: the server's stage delay is 500 ms / (1 + x) (`NovaSkillStartPlugin.StageDelay`); the client follows the stages it is sent |
 | 91 | `dominion` | 7 | % | 3 | pveOnly | x% chance on hit: the monster fights for the wearer 8 s (effect 505, `Stats.IsCharmed`: it attacks the nearest other monster and no player); one charmed monster a wearer |
 | 92 | `dread` | 7 | % | 5 | control | x% chance on hit: the target flees 3 s (effect 503, `IsStunned`), moved up to 3 tiles away from the wearer (a monster walks, a player is moved) |
 | 93 | `snare` | 7 | % | 4 | control | x% chance on hit: the target is rooted 1.5 s (effect 502, `IsFrozen`; monsters and players cannot walk) |
@@ -1289,7 +1289,7 @@ Guidebook's per-item cap.
 | Expanse | draws and picks targets in the radius grown by round(radius times x) tiles | accepts hits in that radius only |
 | Volley | draws round(x) more projectiles of a multi-projectile skill | picks the lanes and targets of every projectile |
 | Lingering | shows a buff it cast x% longer | ends the buff x% later |
-| Focus | charges and channels x% faster | nothing (no charge time on the server) |
+| Focus | nothing: it draws the Nova stages the server sends | Nova's stages x% sooner |
 | Trailblazer | lets a dash or charge skill target round(x) tiles further | checks that range |
 | Skystep | jumps and glides x% further | nothing |
 | Waterstride | swims x% faster | times the steps under water x% faster |
