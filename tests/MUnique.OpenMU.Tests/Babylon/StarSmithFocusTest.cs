@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.Tests.Babylon;
 
 using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
+using MUnique.OpenMU.GameLogic.StarSmithing;
 
 /// <summary>
 /// Focus (Readme.md "PR 7b-3 contract"): Nova is OpenMU's one charged skill and the server times its stages, so a worn
@@ -22,5 +23,15 @@ public class StarSmithFocusTest
         Assert.That(NovaSkillStartPlugin.StageDelay(0), Is.EqualTo(TimeSpan.FromMilliseconds(500)));
         Assert.That(NovaSkillStartPlugin.StageDelay(0.25f), Is.EqualTo(TimeSpan.FromMilliseconds(400)));
         Assert.That(NovaSkillStartPlugin.StageDelay(-1), Is.EqualTo(TimeSpan.FromMilliseconds(500)));
+    }
+
+    /// <summary>
+    /// The Wolf Spirit's body is the Hound (monster 1), drawn as a wolf by every client: monster 60, the Bloody Wolf,
+    /// is a giant tusked beast in the Hidden client.
+    /// </summary>
+    [Test]
+    public void TheWolfSpiritIsAHound()
+    {
+        Assert.That(StarSmithCombat.BodyOf(StarSmithEffectKind.WolfSpirit), Is.EqualTo(1));
     }
 }

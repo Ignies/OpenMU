@@ -353,7 +353,7 @@ public class StarSmithSystemsTest
         var (monster, _, _) = Monster();
         Wear(player, StarSmithEffectKind.WolfSpirit, 0.15f);
         await this._combat.AfterHitAsync(player, monster.Object, null, Hit(10)).ConfigureAwait(false);
-        Assert.That(this._summoned, Is.EqualTo(new[] { ((short)60, StarSmithEffectKind.WolfSpirit, false) }));
+        Assert.That(this._summoned, Is.EqualTo(new[] { ((short)1, StarSmithEffectKind.WolfSpirit, false) }));
         var wolf = this._summons[player].Body!;
         Assert.That(this._procs.Single(p => p.Kind == StarSmithEffectKind.WolfSpirit).Target, Is.SameAs(wolf));
         await this._combat.AfterHitAsync(player, monster.Object, null, Hit(10)).ConfigureAwait(false);

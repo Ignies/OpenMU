@@ -53,7 +53,7 @@ public sealed partial class StarSmithCombat
     public static short BodyOf(StarSmithEffectKind kind) => kind switch
     {
         StarSmithEffectKind.MirrorImage => 151,
-        StarSmithEffectKind.WolfSpirit => 60,
+        StarSmithEffectKind.WolfSpirit => 1,
         StarSmithEffectKind.EmberImp => 37,
         StarSmithEffectKind.StoneGuardian => 32,
         StarSmithEffectKind.Wisp => 11,

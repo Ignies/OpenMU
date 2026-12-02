@@ -1261,7 +1261,7 @@ client draws it.
 | Kind | Body (monster number) | Life | Acts |
 |---|---|---|---|
 | 80 Mirror Image | 151 Soldier, drawn by the client as a copy of the wearer | x s | never (stands; taunts on appearing) |
-| 97 Wolf Spirit | 60 Bloody Wolf | while worn | fights |
+| 97 Wolf Spirit | 1 Hound (the Bloody Wolf, 60, is a giant tusked beast in the Hidden client) | while worn | fights |
 | 98 Ember Imp | 37 Devil | while worn | fights |
 | 99 Stone Guardian | 32 Stone Golem | x s | fights; taunts on appearing |
 | 100 Wisp | 11 Ghost | while worn | passive, heals |
