@@ -16,6 +16,7 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
 {
     private Timer? _aiTimer;
     private Monster? _monster;
+    private bool _wasCharmed;
 
     /// <summary>
     /// Finalizes an instance of the <see cref="BasicMonsterIntelligence"/> class.
@@ -51,6 +52,11 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
     /// </summary>
     protected IAttackable? CurrentTarget { get; private set; }
 
+    /// <summary>
+    /// Gets a value indicating whether the monster is charmed (Star Smithing's Dominion).
+    /// </summary>
+    private bool IsCharmed => this._monster?.Attributes[Stats.IsCharmed] > 0;
+
     /// <inheritdoc/>
     public void Start()
     {
@@ -76,6 +82,11 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
     /// <inheritdoc/>
     public virtual void RegisterHit(IAttacker attacker)
     {
+        if (this.IsCharmed)
+        {
+            return;
+        }
+
         if (this.CurrentTarget is null && attacker is IAttackable attackable)
         {
             this.CurrentTarget = attackable;
@@ -94,6 +105,22 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
     /// <param name="player">The player to check.</param>
     /// <returns>True if the player is the current target; otherwise, false.</returns>
     public bool IsTargetingPlayer(Player player) => this.CurrentTarget == player;
+
+    /// <summary>
+    /// Makes the monster target an object (Star Smithing's Taunt, a decoy or a golem); a charmed monster stays on its own.
+    /// </summary>
+    /// <param name="target">The new target.</param>
+    /// <returns>True when the monster targets it now.</returns>
+    public bool Taunt(IAttackable target)
+    {
+        if (this.IsCharmed || !target.IsAlive)
+        {
+            return false;
+        }
+
+        this.CurrentTarget = target;
+        return true;
+    }
 
     /// <summary>
     /// Called when the intelligence starts.
@@ -229,7 +256,15 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
             return;
         }
 
-        this.CurrentTarget = await this.ResolveTargetAsync().ConfigureAwait(false);
+        // A charmed monster (Star Smithing's Dominion) fights the other monsters; it forgets its target on both edges.
+        var charmed = this.IsCharmed;
+        if (charmed != this._wasCharmed)
+        {
+            this._wasCharmed = charmed;
+            this.CurrentTarget = null;
+        }
+
+        this.CurrentTarget = charmed ? this.SearchCharmTarget() : await this.ResolveTargetAsync().ConfigureAwait(false);
 
         if (this.CurrentTarget is null)
         {
@@ -295,6 +330,15 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
     /// Whether a player is hidden from monsters, e.g. by Veil (Star Smithing).
     /// </summary>
     private static bool IsHiddenFromMonsters(IAttackable target) => target is Player { Attributes: { } attributes } && attributes[Stats.IsHiddenFromMonsters] > 0;
+
+    /// <summary>
+    /// The nearest other monster a charmed monster attacks: no player, no summon, no other charmed one.
+    /// </summary>
+    private IAttackable? SearchCharmTarget()
+        => this.Monster.CurrentMap?.GetAttackablesInRange(this.Monster.Position, this.Npc.Definition.ViewRange)
+            .OfType<Monster>()
+            .Where(m => !ReferenceEquals(m, this.Monster) && m.IsAlive && m.SummonedBy is null && m.Attributes[Stats.IsCharmed] <= 0)
+            .MinBy(m => m.GetDistanceTo(this.Monster));
 
     /// <summary>
     /// Returns <c>true</c> if the current target is still a valid attack candidate.

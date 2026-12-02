@@ -83,6 +83,37 @@ public static class StarSmithEffects
         new(StarSmithEffectKind.Ruud, StarSmithEffectCategory.Fortune, false, 10, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.LuckyStrike, StarSmithEffectCategory.Fortune, false, 1, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.SmithsEye, StarSmithEffectCategory.Fortune, false, 15, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Reach, StarSmithEffectCategory.Skills, true, 2, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Expanse, StarSmithEffectCategory.Skills, false, 20, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Volley, StarSmithEffectCategory.Skills, true, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Lingering, StarSmithEffectCategory.Skills, false, 25, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Pull, StarSmithEffectCategory.Skills, true, 1, StarSmithEffectPvp.PveOnly),
+        new(StarSmithEffectKind.Focus, StarSmithEffectCategory.Skills, false, 25, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Dominion, StarSmithEffectCategory.Control, false, 3, StarSmithEffectPvp.PveOnly),
+        new(StarSmithEffectKind.Dread, StarSmithEffectCategory.Control, false, 5, StarSmithEffectPvp.Control),
+        new(StarSmithEffectKind.Snare, StarSmithEffectCategory.Control, false, 4, StarSmithEffectPvp.Control),
+        new(StarSmithEffectKind.Lull, StarSmithEffectCategory.Control, false, 4, StarSmithEffectPvp.Control),
+        new(StarSmithEffectKind.Taunt, StarSmithEffectCategory.Control, false, 50, StarSmithEffectPvp.PveOnly),
+        new(StarSmithEffectKind.Confusion, StarSmithEffectCategory.Control, false, 3, StarSmithEffectPvp.Control),
+        new(StarSmithEffectKind.MirrorImage, StarSmithEffectCategory.Summoning, true, 4, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.WolfSpirit, StarSmithEffectCategory.Summoning, false, 15, StarSmithEffectPvp.PveOnly),
+        new(StarSmithEffectKind.EmberImp, StarSmithEffectCategory.Summoning, false, 12, StarSmithEffectPvp.PveOnly),
+        new(StarSmithEffectKind.StoneGuardian, StarSmithEffectCategory.Summoning, true, 8, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Wisp, StarSmithEffectCategory.Summoning, false, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Raven, StarSmithEffectCategory.Summoning, false, 6, StarSmithEffectPvp.PveOnly),
+        new(StarSmithEffectKind.Swarm, StarSmithEffectCategory.Summoning, true, 3, StarSmithEffectPvp.PveOnly),
+        new(StarSmithEffectKind.Wraith, StarSmithEffectCategory.Summoning, true, 6, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.PhantomSteed, StarSmithEffectCategory.Summoning, false, 10, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Skystep, StarSmithEffectCategory.Movement, false, 20, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Waterstride, StarSmithEffectCategory.Movement, false, 30, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Homeward, StarSmithEffectCategory.Movement, false, 20, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Trailblazer, StarSmithEffectCategory.Movement, true, 2, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Trail, StarSmithEffectCategory.Cosmetic, true, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Footfall, StarSmithEffectCategory.Cosmetic, true, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Crown, StarSmithEffectCategory.Cosmetic, true, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Halo, StarSmithEffectCategory.Cosmetic, true, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.WingsOfLight, StarSmithEffectCategory.Cosmetic, true, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Aurora, StarSmithEffectCategory.Cosmetic, true, 1, StarSmithEffectPvp.Self),
     }.ToDictionary(d => d.Kind);
 
     /// <summary>The worn value attributes of the event kinds (PR 7b-2): per kind (its byte), against monsters (0) and players (1).</summary>
@@ -123,6 +154,7 @@ public static class StarSmithEffects
     {
         StarSmithEffectPvp.Split => pvp ? 0.5 : 1,
         StarSmithEffectPvp.Half => 0.5,
+        StarSmithEffectPvp.PveOnly => pvp ? 0 : 1,
         _ => 1,
     };
 
@@ -200,6 +232,7 @@ public static class StarSmithEffects
             StarSmithEffectKind.SmithsEye => [Share(Stats.StarSmithExperienceIncrease)],
             StarSmithEffectKind.Renewal => [Times(Stats.HealthRecoveryMultiplier), Times(Stats.HealthRecoveryAbsolute)],
             StarSmithEffectKind.Shieldwell => [Times(Stats.ShieldRecoveryMultiplier), Times(Stats.ShieldRecoveryAbsolute)],
+            StarSmithEffectKind.Waterstride => [Times(Stats.MovementSpeedUnderwater)],
             _ when IsEventKind(kind) => [Definition(kind).Flat ? Flat(Worn(kind, pvp)) : Share(Worn(kind, pvp))],
             _ => [],
         };
@@ -218,6 +251,12 @@ public static class StarSmithEffects
             StarSmithEffectKind.Nova, StarSmithEffectKind.Meteor, StarSmithEffectKind.LightningCall, StarSmithEffectKind.Haste,
             StarSmithEffectKind.SecondWind, StarSmithEffectKind.TimeSlip, StarSmithEffectKind.Veil, StarSmithEffectKind.Retribution,
             StarSmithEffectKind.Overflow, StarSmithEffectKind.Rally, StarSmithEffectKind.Ruud, StarSmithEffectKind.LuckyStrike,
+            StarSmithEffectKind.Reach, StarSmithEffectKind.Expanse, StarSmithEffectKind.Volley, StarSmithEffectKind.Lingering,
+            StarSmithEffectKind.Pull, StarSmithEffectKind.Focus, StarSmithEffectKind.Dominion, StarSmithEffectKind.Dread,
+            StarSmithEffectKind.Snare, StarSmithEffectKind.Lull, StarSmithEffectKind.Taunt, StarSmithEffectKind.Confusion,
+            StarSmithEffectKind.MirrorImage, StarSmithEffectKind.WolfSpirit, StarSmithEffectKind.EmberImp, StarSmithEffectKind.StoneGuardian,
+            StarSmithEffectKind.Wisp, StarSmithEffectKind.Raven, StarSmithEffectKind.Swarm, StarSmithEffectKind.Wraith,
+            StarSmithEffectKind.PhantomSteed, StarSmithEffectKind.Skystep, StarSmithEffectKind.Homeward, StarSmithEffectKind.Trailblazer,
         ];
         var worn = new AttributeDefinition?[byte.MaxValue + 1, 2];
         foreach (var kind in kinds)

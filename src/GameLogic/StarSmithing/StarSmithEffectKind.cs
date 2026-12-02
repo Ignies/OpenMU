@@ -6,7 +6,7 @@ namespace MUnique.OpenMU.GameLogic.StarSmithing;
 
 /// <summary>
 /// The effects a constellation gives (Readme.md "PR 7b-1 contract" while worn, "PR 7b-2 contract" on a hit or an
-/// event); the byte is the catalogue number (Hidden-Babylon docs/star_constellations.md) and the wire value.
+/// event, "PR 7b-3 contract" new systems); the byte is the catalogue number (Hidden-Babylon docs/star_constellations.md) and the wire value.
 /// </summary>
 public enum StarSmithEffectKind : byte
 {
@@ -136,11 +136,26 @@ public enum StarSmithEffectKind : byte
     /// <summary>Skill mana and AG cost -x%.</summary>
     Frugality = 68,
 
+    /// <summary>Skill range +x tiles.</summary>
+    Reach = 69,
+
+    /// <summary>Area skills' radius +x%.</summary>
+    Expanse = 70,
+
+    /// <summary>Projectile skills fire x extra.</summary>
+    Volley = 71,
+
     /// <summary>x% chance a skill casts twice.</summary>
     Echo = 72,
 
+    /// <summary>Buffs you cast last x% longer.</summary>
+    Lingering = 73,
+
     /// <summary>The first skill after 5 s idle deals +x%.</summary>
     Overcharge = 74,
+
+    /// <summary>Area skills draw foes x tiles inward.</summary>
+    Pull = 75,
 
     /// <summary>Single-target skills splash x% to foes beside the target.</summary>
     Splinter = 76,
@@ -148,8 +163,14 @@ public enum StarSmithEffectKind : byte
     /// <summary>Each hit within 2 s: +x% damage, 5 stacks.</summary>
     Momentum = 77,
 
+    /// <summary>Channelled and charged skills charge x% faster.</summary>
+    Focus = 78,
+
     /// <summary>On taking a critical hit: teleport up to x tiles away.</summary>
     Blink = 79,
+
+    /// <summary>On taking a critical hit: a decoy draws monsters for x s.</summary>
+    MirrorImage = 80,
 
     /// <summary>On being hit under 40% HP: a frost nova freezes foes x s.</summary>
     Nova = 81,
@@ -181,8 +202,62 @@ public enum StarSmithEffectKind : byte
     /// <summary>On a party member's death near you: party damage +x% for 10 s.</summary>
     Rally = 90,
 
+    /// <summary>x% chance on hit to charm a monster for 8 s.</summary>
+    Dominion = 91,
+
+    /// <summary>x% chance on hit to make the target flee for 3 s.</summary>
+    Dread = 92,
+
+    /// <summary>x% chance on hit to root the target for 1.5 s.</summary>
+    Snare = 93,
+
+    /// <summary>x% chance on hit to put the target to sleep for 4 s.</summary>
+    Lull = 94,
+
+    /// <summary>x% chance a hit draws the monster's aggro.</summary>
+    Taunt = 95,
+
+    /// <summary>x% chance on hit: the target moves at random for 1.5 s.</summary>
+    Confusion = 96,
+
+    /// <summary>A wolf companion hitting for x% of your damage.</summary>
+    WolfSpirit = 97,
+
+    /// <summary>An imp companion hitting for x% of your damage.</summary>
+    EmberImp = 98,
+
+    /// <summary>Under 30% HP: a golem taunts nearby monsters for x s.</summary>
+    StoneGuardian = 99,
+
+    /// <summary>A wisp companion heals x% of max HP every 5 s.</summary>
+    Wisp = 100,
+
+    /// <summary>A raven companion marks the nearest elite: damage to it +x%.</summary>
+    Raven = 101,
+
+    /// <summary>On a kill: a swarm bites up to x foes for 3 s.</summary>
+    Swarm = 102,
+
+    /// <summary>On a kill: the foe rises as a wraith for x s.</summary>
+    Wraith = 103,
+
+    /// <summary>Mounted speed +x%.</summary>
+    PhantomSteed = 104,
+
     /// <summary>Movement speed +x%.</summary>
     Fleetfoot = 105,
+
+    /// <summary>Jump and glide distance +x%.</summary>
+    Skystep = 106,
+
+    /// <summary>Swimming speed +x%.</summary>
+    Waterstride = 107,
+
+    /// <summary>A killing blow: x% chance to return to town instead, once an hour.</summary>
+    Homeward = 108,
+
+    /// <summary>Dash and charge skills travel +x tiles.</summary>
+    Trailblazer = 109,
 
     /// <summary>Zen found +x%.</summary>
     Prosperity = 110,
@@ -201,4 +276,22 @@ public enum StarSmithEffectKind : byte
 
     /// <summary>Star Smithing experience +x%.</summary>
     SmithsEye = 115,
+
+    /// <summary>A coloured light trail behind the item's swing.</summary>
+    Trail = 116,
+
+    /// <summary>Steps leave the element's marks.</summary>
+    Footfall = 117,
+
+    /// <summary>The name glows in the constellation's colour.</summary>
+    Crown = 118,
+
+    /// <summary>A faint ring of stars overhead.</summary>
+    Halo = 119,
+
+    /// <summary>Wings of light flicker on a skill cast.</summary>
+    WingsOfLight = 120,
+
+    /// <summary>A slow aurora drifts around the wearer at rest.</summary>
+    Aurora = 121,
 }

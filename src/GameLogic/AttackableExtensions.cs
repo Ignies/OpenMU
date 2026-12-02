@@ -404,6 +404,12 @@ public static class AttackableExtensions
         }
 
         var duration = target is Player ? skillEntry.PowerUpDurationPvp! : skillEntry.PowerUpDuration!;
+        if (StarSmithing.StarSmithCombat.LingeringFactor(attacker, skillEntry.Skill!) is not 1 and var lingering)
+        {
+            // Lingering (Star Smithing) lengthens a buff its wearer casts.
+            duration = new ConstantElement(duration.Value * lingering);
+        }
+
         var powerUps = target is Player ? skillEntry.PowerUpsPvp! : skillEntry.PowerUps!;
         await target.ApplyMagicEffectAsync(attacker, skillEntry.Skill!.MagicEffectDef!, duration, hitInfo, powerUps).ConfigureAwait(false);
     }

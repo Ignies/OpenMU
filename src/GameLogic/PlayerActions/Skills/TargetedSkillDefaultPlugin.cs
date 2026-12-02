@@ -98,8 +98,13 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
 
         if (skill.SkillType == SkillType.SummonMonster && player.Summon is { })
         {
+            // A Star Smith summon gives way to the skill's; the skill's own is called off.
+            var starSmith = player.StarSmithSummonKind != StarSmithing.StarSmithEffectKind.None;
             await player.RemoveSummonAsync().ConfigureAwait(false);
-            return;
+            if (!starSmith)
+            {
+                return;
+            }
         }
 
         if (isAttackSkill && !await AttackActionValidator.CanAttackAsync(player, skill).ConfigureAwait(false))

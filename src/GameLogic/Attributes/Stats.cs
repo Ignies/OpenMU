@@ -1021,6 +1021,11 @@ public class Stats
     public static AttributeDefinition IsHiddenFromMonsters { get; } = new(new Guid("5E1A2C3D-7B6F-4E21-9C4A-2D8F1B3E6A04"), "Is hidden from monsters", "Monsters don't pick the player as a target while this value is > 0.");
 
     /// <summary>
+    /// Gets the flag of a charmed monster, e.g. by Dominion (StarSmithing/Readme.md, PR 7b-3): it attacks other monsters and no player.
+    /// </summary>
+    public static AttributeDefinition IsCharmed { get; } = new(new Guid("5E1A2C3D-7B6F-4E21-9C4A-2D8F1B3E6A05"), "Is charmed", "The monster fights other monsters and no player while this value is > 0.");
+
+    /// <summary>
     /// Gets the defense base attribute definition.
     /// </summary>
     /// <remarks>

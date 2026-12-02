@@ -34,8 +34,11 @@ public enum StarSmithEffectCategory : byte
     /// <summary>Control (PR 7b-2).</summary>
     Control,
 
-    /// <summary>Summoning (PR 7b-2).</summary>
+    /// <summary>Summoning (PR 7b-3).</summary>
     Summoning,
+
+    /// <summary>Cosmetics: looks only (PR 7b-3).</summary>
+    Cosmetic,
 }
 
 /// <summary>
@@ -51,4 +54,10 @@ public enum StarSmithEffectPvp : byte
 
     /// <summary>An attribute that cannot tell a player from a monster: half everywhere.</summary>
     Half,
+
+    /// <summary>Never acts on a player (PR 7b-3): 0 against players.</summary>
+    PveOnly,
+
+    /// <summary>Control (PR 7b-3): the same chance against a player where the world allows it, a third of the duration.</summary>
+    Control,
 }

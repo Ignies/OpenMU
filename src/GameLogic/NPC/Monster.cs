@@ -78,6 +78,11 @@ public sealed class Monster : AttackableNpcBase, IAttackable, IAttacker, ISuppor
     /// </summary>
     public Player? SummonedBy => (this._intelligence as SummonedMonsterIntelligence)?.Owner;
 
+    /// <summary>
+    /// Gets the intelligence of the monster (Star Smithing's Taunt sets its target).
+    /// </summary>
+    public INpcIntelligence Intelligence => this._intelligence;
+
     /// <inheritdoc />
     public Point WalkTarget => this._walker.CurrentTarget;
 

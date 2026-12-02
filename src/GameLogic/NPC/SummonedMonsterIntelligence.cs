@@ -27,10 +27,16 @@ public sealed class SummonedMonsterIntelligence : BasicMonsterIntelligence
     /// </summary>
     public Player Owner { get; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the summon only follows its owner and never attacks (a Star Smith wisp,
+    /// raven or decoy).
+    /// </summary>
+    public bool Passive { get; set; }
+
     /// <inheritdoc />
     public override void RegisterHit(IAttacker attacker)
     {
-        if (attacker == this.Owner)
+        if (attacker == this.Owner || this.Passive)
         {
             // Never attack the owner.
             return;
@@ -46,6 +52,11 @@ public sealed class SummonedMonsterIntelligence : BasicMonsterIntelligence
     /// <inheritdoc />
     protected override ValueTask<IAttackable?> SearchNextTargetAsync()
     {
+        if (this.Passive)
+        {
+            return ValueTask.FromResult<IAttackable?>(null);
+        }
+
         var currentMap = this.Owner.CurrentMap;
 
         // The search radius is centered on the owner, but sight is checked from the
