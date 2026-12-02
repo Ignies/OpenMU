@@ -33,6 +33,7 @@ boundary/authorization cases added with the testing strategy.
 | Selection and participation | `CastleSiegeGuildSelectionTests` | Score formula and integer rounding/saturation, descending ranking and registration-order ties, zero marks/members, zero/maximum attacker limits, owner defense, offline alliance expansion, persisted lists/restart, map-aware side effects and elapsed participation across reconnects. |
 | Crown and switches | `CastleSiegeCrownMechanicsTests`, `CastleSiegeNpcTests` | All eight occupancy combinations, mixed sides/dead/guildless users, hold threshold and interrupted progress cap, elapsed-time clamp, alliance-master ownership, side swap, Life Stone cleanup on capture, Crown reset, duplicate switches, restart recovery and ownership-economy reset. |
 | Economy | `CastleSiegeEconomyTests`, `CastleSiegeCrownMechanicsTests` | Store/Chaos Machine tax calculation and scope, owner/alliance exemption, Land of Trials access/fee, zero/max/invalid tax rates, unauthorized and battle-time changes, tribute accumulation/persistence/withdrawal, economy reset on ownership transfer. |
+| One castle server | `CastleSiegeMapHostTests`, `CastleSiegeStateMachineTests` | Of the game servers of one process listing the siege map, the lowest id hosts it alone and runs the siege; the others leave the map to it (`IMapHostLocator.IsHostedByAnother`), so their players enter its instance and meet its gates, statues and machines. A single game server, or a switched-off siege, hosts the map as before. The Admin snapshot names the hosting game server. |
 | Structures and machines | `CastleSiegeNpcTests`, `CastleSiegeGuardTalkPlugInTests`, `CastleSiegeWeaponExplosionTests` | Upgrade costs/stats/persistence, maximum upgrades, ownership/state validation, insufficient Zen/jewels without partial payment, repair/purchase, gate terrain, statue regeneration, machine range/operator/cooldown/friendly-fire behavior. |
 | Registration | `CastleSiegeRegistrationTests` | Every registration result, normal+master level boundary, minimum member count, duplicate/defender rejection, alliance authority, removal, valid mark consumption/persistence, rejected marks preserve the item and count, stale registration cleanup. |
 | Rewards | `CastleSiegeGuildSelectionTests` | Exact participation threshold and one second below it for online/offline characters, online notification, queued delivery on login, irrecoverable item definitions, reconnect overlap, winner/master and alliance-member scores. |
@@ -131,7 +132,7 @@ revision, configuration, observations, and any packet capture for each check:
    Restart and verify the owner, structures, economy, and next cycle.
 
 These are verification steps, not a claim that an interactive run has occurred.
-The epic targets a single game-server first; these tests do not certify
+Within one process the siege map has one castle server (above); these tests do not certify
 multi-process coordination, exactly-once rewards across servers, or Dapr
 deployment behavior. Remote CI/analyzer results and actual client smoke tests
 must be reported separately from local unit-test results.

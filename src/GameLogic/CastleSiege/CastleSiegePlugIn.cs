@@ -461,11 +461,15 @@ public class CastleSiegePlugIn : IPeriodicTaskPlugIn, IObjectAddedToMapPlugIn, I
         }
     }
 
-    /// <summary>A game server whose configuration lists maps without the siege map never runs the siege.</summary>
+    /// <summary>
+    /// A game server whose configuration lists maps without the siege map never runs the siege, nor one which leaves
+    /// the siege map to another game server (<see cref="IMapHostLocator.IsHostedByAnother"/>).
+    /// </summary>
     private static bool HostsSiegeMap(IGameContext gameContext, CastleSiegeConfiguration configuration) =>
-        gameContext is not IGameServerContext { ServerConfiguration.Maps: { Count: > 0 } maps }
-        || configuration.CastleSiegeMapDefinition is not { } map
-        || maps.Any(hosted => hosted.Number == map.Number);
+        configuration.CastleSiegeMapDefinition is not { } map
+        || gameContext is not IGameServerContext server
+        || ((server.ServerConfiguration?.Maps is not { Count: > 0 } maps || maps.Any(hosted => hosted.Number == map.Number))
+            && server.MapHostLocator?.IsHostedByAnother(server, map.Number.ToUnsigned()) is not true);
 
     private async ValueTask SynchronizePlayerAsync(
         Player player,

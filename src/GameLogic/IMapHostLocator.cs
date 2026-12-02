@@ -22,4 +22,14 @@ public interface IMapHostLocator
     /// <param name="mapNumber">The map number.</param>
     /// <returns>The located host; or <c>null</c>, if no other available game server hosts the map.</returns>
     ValueTask<MapHost?> LocateAsync(IGameServerContext requester, ushort mapNumber);
+
+    /// <summary>
+    /// Determines whether a map which the requesting game server lists is hosted by another game server only.
+    /// The castle siege map is, by the one with the lowest id which lists it (the original's castle server), so that
+    /// all players meet the same gates, statues and machines.
+    /// </summary>
+    /// <param name="requester">The game server which lists the map.</param>
+    /// <param name="mapNumber">The map number.</param>
+    /// <returns><c>true</c>, if the requesting game server leaves the map to another one.</returns>
+    bool IsHostedByAnother(IGameServerContext requester, ushort mapNumber) => false;
 }
