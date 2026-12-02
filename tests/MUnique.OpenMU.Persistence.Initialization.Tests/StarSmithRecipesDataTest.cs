@@ -21,9 +21,12 @@ internal class StarSmithRecipesDataTest
 {
     private const string UpdateTypeName = "MUnique.OpenMU.Persistence.Initialization.Updates.AddStarSmithRecipesUpdatePlugIn, MUnique.OpenMU.Persistence.Initialization";
 
-    private static readonly string[] Names = ["The Serpent", "Twin Fangs", "Ember Ring", "Storm Spine", "Wyrm Coil", "Aegis Weave", "Bulwark Knot", "Featherfall", "Tempest Pinions", "Heart of Embers", "Circle of Tides", "Fire", "Poison", "Frost", "Storm", "Shadow", "Light", "Blood", "Earth", "Water", "Wind", "Arcane", "Nature", "Gold", "Silver", "Obsidian", "Jade", "Crimson Steel", "Starlight", "Prism", "Chroma", "Pearl", "Bronze", "Strength", "Agility", "Vitality", "Energy", "Command", "The Whole", "Lifeblood", "Wellspring", "Fortitude", "Stamina", "Bulwark", "Swiftness", "Keen Edge", "Brilliance", "Twinstrike", "Piercing", "Wrath", "Ember Bite", "Venom Bite", "Frostbite", "Thunderclap", "Bleed", "Sundering", "Vampire", "Mana Thief", "Executioner", "Giantslayer", "Aegis", "Mirror", "Thorns", "Ward", "Evasion", "Renewal", "Shieldwell", "Last Stand", "Unshaken", "Phoenix", "Stoneskin", "Cleanse", "Quickening", "Frugality", "Echo", "Overcharge", "Splinter", "Momentum", "Blink", "Nova", "Meteor", "Lightning Call", "Haste", "Second Wind", "Time Slip", "Veil", "Retribution", "Overflow", "Rally", "Fleetfoot", "Prosperity", "Treasure", "Wisdom", "Ruud", "Lucky Strike", "Smith's Eye"];
+    private static readonly string[] Names = ["The Serpent", "Twin Fangs", "Ember Ring", "Storm Spine", "Wyrm Coil", "Aegis Weave", "Bulwark Knot", "Featherfall", "Tempest Pinions", "Heart of Embers", "Circle of Tides", "Fire", "Poison", "Frost", "Storm", "Shadow", "Light", "Blood", "Earth", "Water", "Wind", "Arcane", "Nature", "Gold", "Silver", "Obsidian", "Jade", "Crimson Steel", "Starlight", "Prism", "Chroma", "Pearl", "Bronze", "Strength", "Agility", "Vitality", "Energy", "Command", "The Whole", "Lifeblood", "Wellspring", "Fortitude", "Stamina", "Bulwark", "Swiftness", "Keen Edge", "Brilliance", "Twinstrike", "Piercing", "Wrath", "Ember Bite", "Venom Bite", "Frostbite", "Thunderclap", "Bleed", "Sundering", "Vampire", "Mana Thief", "Executioner", "Giantslayer", "Aegis", "Mirror", "Thorns", "Ward", "Evasion", "Renewal", "Shieldwell", "Last Stand", "Unshaken", "Phoenix", "Stoneskin", "Cleanse", "Quickening", "Frugality", "Reach", "Expanse", "Volley", "Echo", "Lingering", "Overcharge", "Pull", "Splinter", "Momentum", "Focus", "Blink", "Mirror Image", "Nova", "Meteor", "Lightning Call", "Haste", "Second Wind", "Time Slip", "Veil", "Retribution", "Overflow", "Rally", "Dominion", "Dread", "Snare", "Lull", "Taunt", "Confusion", "Wolf Spirit", "Ember Imp", "Stone Guardian", "Wisp", "Raven", "Swarm", "Wraith", "Phantom Steed", "Fleetfoot", "Skystep", "Waterstride", "Homeward", "Trailblazer", "Prosperity", "Treasure", "Wisdom", "Ruud", "Lucky Strike", "Smith's Eye", "Trail", "Footfall", "Crown", "Halo", "Wings of Light", "Aurora"];
 
-    private static readonly int[] EffectNumbers = [228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 272, 274, 276, 277, 279, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 305, 310, 311, 312, 313, 314, 315];
+    private static readonly int[] EffectNumbers = [228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321];
+
+    /// <summary>The effect constellations of PR 7b-1 and 7b-2, the rest are 7b-3's.</summary>
+    private static readonly int[] EventEffectNumbers = [228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 272, 274, 276, 277, 279, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 305, 310, 311, 312, 313, 314, 315];
 
     /// <summary>The effect constellations of PR 7b-1, the rest are 7b-2's.</summary>
     private static readonly int[] WornEffectNumbers = [228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 255, 256, 268, 305, 310, 311, 312, 315];
@@ -236,6 +239,38 @@ internal class StarSmithRecipesDataTest
             Assert.That(stored.Recipes.Single(r => r.Number == 279).Name, Is.EqualTo("Own blink"), "never overwritten");
             Assert.That(stored.Recipes.Single(r => r.Number == 245).Effect!.Kind, Is.EqualTo(StarSmithEffectKind.EmberBite));
             Assert.That(stored.EffectSwitches.Triggers, Is.False, "triggers stay off");
+        });
+    }
+
+    /// <summary>
+    /// The PR 7b-3 update adds the constellations of the new systems to a world that has 7b-2's; the operator's recipes
+    /// stay, control and summoning stay off, the cosmetics are on.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task SystemEffectsUpdateAddsTheSystemConstellationsAsync()
+    {
+        var (context, gameConfiguration) = await CreateSeason6ConfigurationAsync().ConfigureAwait(false);
+        using var _ = context;
+        var smithing = PlugIn(gameConfiguration);
+        var old = Configuration(gameConfiguration);
+        old.Recipes = StarSmithingConfiguration.DefaultRecipes().Where(r => r.Effect is null || EventEffectNumbers.Contains(r.Number)).ToList();
+        old.Recipes.Add(new StarSmithRecipe { Number = 297, Name = "Own wolf", Look = StarSmithLook.Storm });
+        smithing.SetConfiguration(old, null);
+
+        var type = Type.GetType("MUnique.OpenMU.Persistence.Initialization.Updates.AddStarSmithSystemEffectsUpdatePlugIn, MUnique.OpenMU.Persistence.Initialization");
+        Assert.That(type, Is.Not.Null, "The update AddStarSmithSystemEffectsUpdatePlugIn is missing.");
+        var update = (UpdatePlugInBase)Activator.CreateInstance(type!)!;
+        Assert.That(update.IsMandatory, Is.True);
+        await update.ApplyUpdateAsync(context, gameConfiguration).ConfigureAwait(false);
+
+        var stored = Configuration(gameConfiguration);
+        Assert.Multiple(() =>
+        {
+            Assert.That(stored.Recipes.Select(r => r.Number), Is.EqualTo(Enumerable.Range(1, 11).Concat(Enumerable.Range(101, 22)).Concat(EffectNumbers).Select(n => (short)n)));
+            Assert.That(stored.Recipes.Single(r => r.Number == 297).Name, Is.EqualTo("Own wolf"), "never overwritten");
+            Assert.That(stored.Recipes.Single(r => r.Number == 321).Effect!.Kind, Is.EqualTo(StarSmithEffectKind.Aurora));
+            Assert.That((stored.EffectSwitches.Control, stored.EffectSwitches.Summoning, stored.EffectSwitches.Cosmetic, stored.EffectSwitches.ControlPvp), Is.EqualTo((false, false, true, false)));
         });
     }
 

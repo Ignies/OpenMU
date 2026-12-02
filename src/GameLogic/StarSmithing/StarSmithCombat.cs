@@ -18,7 +18,7 @@ using MUnique.OpenMU.Pathfinding;
 /// worn values, which the pools of PR 7b-1 cap and switch; the state of a wearer (cooldowns, stacks, windows) lives
 /// here, gone with the object.
 /// </summary>
-public sealed class StarSmithCombat
+public sealed partial class StarSmithCombat
 {
     /// <summary>Star Smithing's own timed effects, past the numbers the client knows (MagicEffectsList keeps them unseen).</summary>
     public const short HasteEffect = 500;
@@ -122,6 +122,11 @@ public sealed class StarSmithCombat
             return hit;
         }
 
+        if (this.SummonHit(attacker, hit) is { } bite)
+        {
+            return bite;
+        }
+
         var now = this.Clock();
         var factor = 1.0;
         if (defender is Player wearer && !ReferenceEquals(attacker, wearer))
@@ -196,6 +201,8 @@ public sealed class StarSmithCombat
                 bonus *= 1 + (pvp ? state.RallyPvp : state.RallyPve);
             }
 
+            bonus *= 1 + await this.RavenBonusAsync(smith, defender).ConfigureAwait(false);
+
             factor *= bonus;
         }
 
@@ -220,36 +227,35 @@ public sealed class StarSmithCombat
         if (attacker is Player smith)
         {
             await this.OffenceAsync(smith, defender, skill, hit).ConfigureAwait(false);
+            await this.PullAsync(smith, defender, skill).ConfigureAwait(false);
+            await this.ControlAsync(smith, defender).ConfigureAwait(false);
+            await this.EnsureCompanionAsync(smith).ConfigureAwait(false);
+        }
+        else
+        {
+            await this.SwarmSplashAsync(attacker, defender, hit).ConfigureAwait(false);
         }
 
         if (defender is Player wearer)
         {
             await this.DefenceAsync(attacker, wearer, hit).ConfigureAwait(false);
+            if (wearer.IsAlive)
+            {
+                await this.SummonDefenceAsync(wearer, hit).ConfigureAwait(false);
+                await this.EnsureCompanionAsync(wearer).ConfigureAwait(false);
+            }
         }
     }
 
     /// <summary>
-    /// Phoenix: keeps a player alive whose health fell under 1, once per 10 minutes.
+    /// Phoenix keeps a player alive whose health fell under 1, once per 10 minutes; else Homeward may send the player
+    /// home, once an hour.
     /// </summary>
     /// <param name="player">The player.</param>
     /// <param name="attacker">The attacker.</param>
     /// <returns>True when saved.</returns>
     public async ValueTask<bool> TrySaveFromDeathAsync(Player player, IAttacker? attacker)
-    {
-        var share = Worn(player, StarSmithEffectKind.Phoenix, IsPlayer(attacker));
-        var state = this.StateOf(player);
-        var now = this.Clock();
-        if (share <= 0 || now < state.PhoenixReadyAt || player.Attributes is not { } attributes)
-        {
-            return false;
-        }
-
-        state.PhoenixReadyAt = now + 600_000;
-        var health = Math.Max(1, (int)(attributes[Stats.MaximumHealth] * share));
-        attributes[Stats.CurrentHealth] = health;
-        await this.Send(new StarSmithProc(StarSmithEffectKind.Phoenix, player, attacker as IIdentifiable, health, 0, player.Position, 0)).ConfigureAwait(false);
-        return true;
-    }
+        => await this.PhoenixAsync(player, attacker).ConfigureAwait(false) || await this.HomewardAsync(player).ConfigureAwait(false);
 
     /// <summary>
     /// Cleanse, Unshaken and Retribution on an effect put on a player.
@@ -384,6 +390,8 @@ public sealed class StarSmithCombat
                 var healed = Heal(attributes, Stats.CurrentHealth, Stats.MaximumHealth, attributes[Stats.MaximumHealth] * secondWind);
                 await this.Send(new StarSmithProc(StarSmithEffectKind.SecondWind, smith, null, healed, 0, smith.Position, 0)).ConfigureAwait(false);
             }
+
+            await this.KillSummonsAsync(smith, killed).ConfigureAwait(false);
         }
 
         if (killed is Player { Party: { } party } fallen)
@@ -492,6 +500,23 @@ public sealed class StarSmithCombat
     }
 
     private State StateOf(IAttackable wearer) => this._states.GetValue(wearer, static _ => new State());
+
+    private async ValueTask<bool> PhoenixAsync(Player player, IAttacker? attacker)
+    {
+        var share = Worn(player, StarSmithEffectKind.Phoenix, IsPlayer(attacker));
+        var state = this.StateOf(player);
+        var now = this.Clock();
+        if (share <= 0 || now < state.PhoenixReadyAt || player.Attributes is not { } attributes)
+        {
+            return false;
+        }
+
+        state.PhoenixReadyAt = now + 600_000;
+        var health = Math.Max(1, (int)(attributes[Stats.MaximumHealth] * share));
+        attributes[Stats.CurrentHealth] = health;
+        await this.Send(new StarSmithProc(StarSmithEffectKind.Phoenix, player, attacker as IIdentifiable, health, 0, player.Position, 0)).ConfigureAwait(false);
+        return true;
+    }
 
     private async ValueTask OffenceAsync(Player smith, IAttackable target, SkillEntry? skill, HitInfo hit)
     {
@@ -715,7 +740,7 @@ public sealed class StarSmithCombat
     /// <summary>
     /// The farthest point up to the tiles away from the attacker, on the line from it through the wearer.
     /// </summary>
-    private Point? BlinkTarget(Player wearer, Point attacker, int tiles)
+    private Point? BlinkTarget(IAttackable wearer, Point attacker, int tiles)
     {
         var from = wearer.Position;
         double dx = from.X - attacker.X, dy = from.Y - attacker.Y;
@@ -820,5 +845,21 @@ public sealed class StarSmithCombat
         public long LastAttackedAt { get; set; } = long.MinValue / 2;
 
         public List<(long Until, double PerSecond)> Venom { get; } = [];
+
+        public long PulledAt { get; set; } = long.MinValue / 2;
+
+        public WeakReference<IAttackable>? Charmed { get; set; }
+
+        public long MirrorReadyAt { get; set; } = long.MinValue;
+
+        public long GuardianReadyAt { get; set; } = long.MinValue;
+
+        public long HomewardReadyAt { get; set; } = long.MinValue;
+
+        public StarSmithEffectKind Companion { get; set; }
+
+        public long CompanionReadyAt { get; set; } = long.MinValue;
+
+        public WeakReference<IAttackable>? RavenMark { get; set; }
     }
 }

@@ -622,7 +622,8 @@ internal sealed class PlayerMovement : IDisposable
     {
         var movementSpeedFactor = this._player.Attributes?[Stats.MovementSpeedFactor] ?? 1.0;
 
-        return speed * (movementSpeedFactor > 0 ? movementSpeedFactor : 1.0);
+        // Phantom Steed (Star Smithing) speeds a player riding a mount.
+        return speed * (movementSpeedFactor > 0 ? movementSpeedFactor : 1.0) * StarSmithing.StarSmithCombat.MountedSpeedFactor(this._player);
     }
 
     private bool IsInClientSafezone(Point? position = null)

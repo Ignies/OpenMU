@@ -27,6 +27,13 @@ public class NovaSkillStartPlugin : TargetedSkillPluginBase
     /// <summary>
     /// The nova damage per stage, which is still hardcoded. May be configurable later.
     /// </summary>
+    /// <summary>
+    /// The delay between two Nova stages.
+    /// </summary>
+    /// <param name="focus">The wearer's worn Star Smith Focus, a factor.</param>
+    /// <returns>The delay.</returns>
+    public static TimeSpan StageDelay(float focus) => NovaStepDelay / (1 + Math.Max(0, focus));
+
     private static readonly int[] NovaDamageTable = { 0, 20, 50, 99, 160, 225, 325, 425, 550, 700, 880, 1090, 1320 };
 
     /// <inheritdoc/>
@@ -96,7 +103,9 @@ public class NovaSkillStartPlugin : TargetedSkillPluginBase
                     stepDamageElement.Value = NovaDamageTable[completedSteps];
                     var steps = completedSteps;
                     await player.ForEachWorldObserverAsync<IShowSkillStageUpdatePlugIn>(p => p.UpdateSkillStageAsync(player, this.Key, steps), true).ConfigureAwait(false);
-                    await Task.Delay(NovaStepDelay, cancellationToken).ConfigureAwait(false); // Hint: Player could cancel the nova 500 ms before end without damage loss - if he is good
+                    // A worn Star Smith Focus charges faster (StarSmithing Readme, "PR 7b-3 contract").
+                    var focus = MUnique.OpenMU.GameLogic.StarSmithing.StarSmithCombat.Worn(player, MUnique.OpenMU.GameLogic.StarSmithing.StarSmithEffectKind.Focus, false);
+                    await Task.Delay(StageDelay(focus), cancellationToken).ConfigureAwait(false); // Hint: Player could cancel the nova 500 ms before end without damage loss - if he is good
                 }
             }
             catch (OperationCanceledException)

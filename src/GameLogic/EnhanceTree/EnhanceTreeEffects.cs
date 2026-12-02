@@ -227,12 +227,12 @@ public static class EnhanceTreeEffects
     /// <returns>The added range, radius and targets.</returns>
     /// <remarks>An attack skill also reaches as far further as <see cref="Stats.AttackSkillRangeBonus"/> says (Sword's Fury).</remarks>
     public static EnhanceTreeReach GetReach(Player player, Skill skill)
-        => AddRangeBonus(player, skill, player.SkillList is { } skills
+        => StarSmithing.StarSmithCombat.Shape(player, skill, AddRangeBonus(player, skill, player.SkillList is { } skills
            && player.SelectedCharacter?.CharacterClass is { } characterClass
            && ClassCodes.GetBaseClass(characterClass.Number) is { } baseClass
            && EnhanceTreeFeaturePlugIn.GetConfiguration(player.GameContext) is { } configuration
             ? AddCardArea(player, skill, GetReach(configuration, baseClass, (short)skill.Number, skills, LevelInList))
-            : AddCardArea(player, skill, default));
+            : AddCardArea(player, skill, default)));
 
     /// <summary>
     /// Gets what the learned nodes add to the shape of a skill.

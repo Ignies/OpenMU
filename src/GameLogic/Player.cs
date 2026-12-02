@@ -447,6 +447,11 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// </summary>
     public (Monster, INpcIntelligence)? Summon => this._summon.Current;
 
+    /// <summary>
+    /// Gets the Star Smith kind of the player summon; None for a summon of a skill or no summon.
+    /// </summary>
+    public StarSmithing.StarSmithEffectKind StarSmithSummonKind => this._summon.StarSmithKind;
+
     /// <inheritdoc/>
     public GuildMemberStatus? GuildStatus { get; set; }
 
@@ -1298,6 +1303,15 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// <param name="definition">The definition.</param>
     /// <exception cref="InvalidOperationException">Can't add the player summon for a player which isn't spawned yet.</exception>
     public ValueTask CreateSummonedMonsterAsync(MonsterDefinition definition) => this._summon.CreateAsync(definition);
+
+    /// <summary>
+    /// Creates a Star Smith summon for the player (StarSmithing/Readme.md, PR 7b-3): removed on a map change.
+    /// </summary>
+    /// <param name="definition">The body.</param>
+    /// <param name="kind">The effect it belongs to.</param>
+    /// <param name="passive">Whether it follows without attacking.</param>
+    /// <returns>The task.</returns>
+    public ValueTask CreateStarSmithSummonAsync(MonsterDefinition definition, StarSmithing.StarSmithEffectKind kind, bool passive) => this._summon.CreateAsync(definition, kind, passive);
 
     /// <summary>
     /// Notifies the player object that the summoned monster died.

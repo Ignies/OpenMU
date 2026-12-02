@@ -18,7 +18,7 @@ public partial class StarSmithingFeaturePlugIn : IAttackableGotKilledPlugIn, IAt
     /// </summary>
     public StarSmithCombat Combat
     {
-        get => this._combat ??= new StarSmithCombat();
+        get => this._combat ??= new StarSmithCombat { ControlPvp = () => this.Configuration?.EffectSwitches?.ControlPvp ?? false };
         set => this._combat = value;
     }
 

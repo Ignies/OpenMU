@@ -35,11 +35,18 @@ internal sealed class PlayerSummon
     public Monster? AliveMonster => this.Current?.Monster is { IsAlive: true } monster ? monster : null;
 
     /// <summary>
+    /// Gets the Star Smith kind of the summon (StarSmithing/Readme.md, PR 7b-3); None for a summon of a skill.
+    /// </summary>
+    public StarSmithing.StarSmithEffectKind StarSmithKind { get; private set; }
+
+    /// <summary>
     /// Creates a summoned monster for the player.
     /// </summary>
     /// <param name="definition">The definition.</param>
+    /// <param name="starSmithKind">The Star Smith effect it belongs to, None for a skill's summon.</param>
+    /// <param name="passive">Whether it follows its owner without attacking.</param>
     /// <exception cref="InvalidOperationException">Can't add the player summon for a player which isn't spawned yet.</exception>
-    public async ValueTask CreateAsync(MonsterDefinition definition)
+    public async ValueTask CreateAsync(MonsterDefinition definition, StarSmithing.StarSmithEffectKind starSmithKind = StarSmithing.StarSmithEffectKind.None, bool passive = false)
     {
         if (this._player.CurrentMap is not { } gameMap)
         {
@@ -57,12 +64,13 @@ internal sealed class PlayerSummon
             Y1 = (byte)Math.Max(this._player.Position.Y - 3, byte.MinValue),
             Y2 = (byte)Math.Min(this._player.Position.Y + 3, byte.MaxValue),
         };
-        var intelligence = new SummonedMonsterIntelligence(this._player);
+        var intelligence = new SummonedMonsterIntelligence(this._player) { Passive = passive };
         var monster = new Monster(area, definition, gameMap, NullDropGenerator.Instance, intelligence, this._player.GameContext.PlugInManager, this._player.GameContext.PathFinderPool);
         area.MaximumHealthOverride = (int)monster.Attributes[Stats.MaximumHealth];
         area.MaximumHealthOverride += (int)(monster.Attributes[Stats.MaximumHealth] * this._player.Attributes?[Stats.SummonedMonsterHealthIncrease] ?? 0);
 
         this.Current = (monster, intelligence);
+        this.StarSmithKind = starSmithKind;
         monster.Initialize();
         await gameMap.AddAsync(monster).ConfigureAwait(false);
         monster.OnSpawn();
@@ -74,6 +82,7 @@ internal sealed class PlayerSummon
     public void OnDied()
     {
         this.Current = null;
+        this.StarSmithKind = StarSmithing.StarSmithEffectKind.None;
     }
 
     /// <summary>
@@ -97,6 +106,13 @@ internal sealed class PlayerSummon
     /// <param name="map">The map from which the summon is removed.</param>
     public async ValueTask RemoveFromMapAsync(GameMap map)
     {
+        if (this.StarSmithKind != StarSmithing.StarSmithEffectKind.None && this.Current is not null)
+        {
+            // A Star Smith summon is bound to the map it was called on (StarSmithing/Readme.md, PR 7b-3).
+            await this.RemoveAsync().ConfigureAwait(false);
+            return;
+        }
+
         if (this.AliveMonster is { } summon)
         {
             await map.RemoveAsync(summon).ConfigureAwait(false);

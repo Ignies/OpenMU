@@ -122,7 +122,12 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
         }
 
         var hitInfo = await attacker.CalculateDamageAsync(this, skill, isCombo, damageFactor).ConfigureAwait(false);
-        var starSmithCombat = attacker is Player smith ? StarSmithing.StarSmithCombat.Of(smith.GameContext) : null;
+        var starSmithCombat = attacker switch
+        {
+            Player smith => StarSmithing.StarSmithCombat.Of(smith.GameContext),
+            Monster { SummonedBy: { } owner } => StarSmithing.StarSmithCombat.Of(owner.GameContext),
+            _ => null,
+        };
         if (starSmithCombat is not null)
         {
             hitInfo = await starSmithCombat.BeforeHitAsync(attacker, this, skill, hitInfo).ConfigureAwait(false);

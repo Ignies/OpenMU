@@ -80,7 +80,7 @@ public class StarSmithCombatTest
         Assert.Multiple(() =>
         {
             Assert.That(defaults.Where(r => r.Effect is not null).Select(r => (int)r.Number), Is.SupersetOf(numbers));
-            Assert.That(defaults, Has.Count.EqualTo(96));
+            Assert.That(defaults, Has.Count.EqualTo(127));
             Assert.That(StarSmithConfigValidator.MaximumRecipes, Is.EqualTo(160));
             var ember = defaults.Single(r => r.Number == 245).Geometry!;
             Assert.That((ember.Nodes, ember.Turns, ember.Lengths), Is.EqualTo((5, new List<double> { 60, -30, 60 }, new List<double> { 1, 0.5, 0.5, 0.5 })));

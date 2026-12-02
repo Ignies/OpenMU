@@ -21,5 +21,6 @@ public sealed record StarSmithProc(StarSmithEffectKind Kind, IAttackable Source,
     /// <summary>
     /// Gets a value indicating whether only the wearer gets it (the frequent number procs).
     /// </summary>
-    public bool WearerOnly => this.Kind is StarSmithEffectKind.Vampire or StarSmithEffectKind.ManaThief or StarSmithEffectKind.Momentum;
+    public bool WearerOnly => this.Kind is StarSmithEffectKind.Vampire or StarSmithEffectKind.ManaThief or StarSmithEffectKind.Momentum
+                              || (this.Kind == StarSmithEffectKind.Wisp && this.Count == 2);
 }

@@ -85,7 +85,7 @@ public class StarSmithingConfiguration
     /// The default recipes (Readme.md "PR 7a contract", "Default constellations"): the boost recipes 1 to 11 (five for
     /// weapons, two for armour, two for wings, one for pendants, one for rings, each with a hint and an outcome table)
     /// the 22 looks constellations 101 to 122 of Hidden-Babylon docs/star_constellations.md, each with its shape, and
-    /// the effect constellations of PR 7b-1 and 7b-2 (200 + the catalogue number), each with its effect at Virulent.
+    /// the effect constellations of PR 7b-1, 7b-2 and 7b-3 (200 + the catalogue number), each with its effect at Virulent.
     /// All take the same family of ingredients, any mix of the Season 6 skill orbs and scrolls. Storm Spine is the one
     /// risky recipe.
     /// </summary>
@@ -209,11 +209,18 @@ public class StarSmithingConfiguration
             Effect(StarSmithEffectKind.Cleanse, "Cleanse", Open([60, 30, -120, -30], 1, 1, 0.5, 1.5, 1)),
             Effect(StarSmithEffectKind.Quickening, "Quickening", Open([-120, 120, 30], 1, 2, 2, 2)),
             Effect(StarSmithEffectKind.Frugality, "Frugality", Open([150, -120, -30], 1, 1, 1.5, 0.5)),
+            Effect(StarSmithEffectKind.Reach, "Reach", Open([-30, -120, 150], 1, 1.5, 1.5, 0.5)),
+            Effect(StarSmithEffectKind.Expanse, "Expanse", Open([-30, -120, -120, 60], 1, 0.5, 1.5, 2, 1.5)),
+            Effect(StarSmithEffectKind.Volley, "Volley", Open([-120, -90, -120, -120], 1, 0.5, 0.5, 1.5, 0.5)),
             Effect(StarSmithEffectKind.Echo, "Echo", Open([-150, 150, -120], 1, 1, 0.5, 2)),
+            Effect(StarSmithEffectKind.Lingering, "Lingering", Open([-150, -30, 120, -120], 1, 0.5, 2, 2, 1)),
             Effect(StarSmithEffectKind.Overcharge, "Overcharge", Open([60, 120, 60, 60], 1, 1, 2, 0.5, 1)),
+            Effect(StarSmithEffectKind.Pull, "Pull", Open([150, -90, -120, -60], 1, 1.5, 1.5, 1, 1.5)),
             Effect(StarSmithEffectKind.Splinter, "Splinter", Open([60, 120, 60, -30], 1, 0.5, 2, 1, 1)),
             Effect(StarSmithEffectKind.Momentum, "Momentum", Open([-90, 90, 150], 1, 1.5, 1.5, 2)),
+            Effect(StarSmithEffectKind.Focus, "Focus", Open([120, 30, -30], 1, 0.5, 0.5, 1.5)),
             Effect(StarSmithEffectKind.Blink, "Blink", Open([60, 150, -60, -150], 1, 1, 0.5, 1, 0.5)),
+            Effect(StarSmithEffectKind.MirrorImage, "Mirror Image", Open([90, -120, -120, 30], 1, 0.5, 1.5, 2, 2)),
             Effect(StarSmithEffectKind.Nova, "Nova", Open([-60, 60, 60, 60, 60], 1, 1.5, 0.5, 0.5, 0.5, 1)),
             Effect(StarSmithEffectKind.Meteor, "Meteor", Open([150, -90, 150, 120], 1, 1, 1.5, 0.5, 1)),
             Effect(StarSmithEffectKind.LightningCall, "Lightning Call", Open([90, 30, 60, 30, -60], 1, 1, 1, 2, 0.5, 1)),
@@ -224,13 +231,37 @@ public class StarSmithingConfiguration
             Effect(StarSmithEffectKind.Retribution, "Retribution", Open([-30, -60, 150, -120, -120], 1, 2, 1.5, 1.5, 0.5, 0.5)),
             Effect(StarSmithEffectKind.Overflow, "Overflow", Open([-60, 90, 60, 120, -90], 1, 1.5, 1, 2, 2, 1.5)),
             Effect(StarSmithEffectKind.Rally, "Rally", Open([-60, 60, -30, -150, -120], 1, 0.5, 1, 1.5, 1.5, 1)),
+            Effect(StarSmithEffectKind.Dominion, "Dominion", Open([90, 120, -90, -60, 60], 1, 1.5, 0.5, 2, 1, 1)),
+            Effect(StarSmithEffectKind.Dread, "Dread", Open([-90, -120, -150, -60, -30], 1, 1, 0.5, 0.5, 1, 0.5)),
+            Effect(StarSmithEffectKind.Snare, "Snare", Open([-60, -60, -30, 60], 1, 1, 0.5, 1.5, 2)),
+            Effect(StarSmithEffectKind.Lull, "Lull", Open([-90, 30, -30, 120, 60], 1, 2, 0.5, 0.5, 0.5, 0.5)),
+            Effect(StarSmithEffectKind.Taunt, "Taunt", Open([60, 90, 90, -60], 1, 1.5, 1, 1.5, 0.5)),
+            Effect(StarSmithEffectKind.Confusion, "Confusion", Open([-150, -120, 90, -30], 1, 2, 1.5, 1.5, 0.5)),
+            Effect(StarSmithEffectKind.WolfSpirit, "Wolf Spirit", Open([90, -90, -60, -90], 1, 1, 1, 1.5, 1)),
+            Effect(StarSmithEffectKind.EmberImp, "Ember Imp", Open([-150, -150, -30, -120], 1, 1.5, 1.5, 1, 1.5)),
+            Effect(StarSmithEffectKind.StoneGuardian, "Stone Guardian", Open([-60, 120, 30, -120, 30], 1, 0.5, 1.5, 2, 1.5, 1)),
+            Effect(StarSmithEffectKind.Wisp, "Wisp", Open([60, -30, 30, 60, -120], 1, 2, 0.5, 2, 2, 1)),
+            Effect(StarSmithEffectKind.Raven, "Raven", Open([150, -30, -60, -150, -150], 1, 1, 2, 1.5, 2, 2)),
+            Effect(StarSmithEffectKind.Swarm, "Swarm", Open([30, 150, -90, 150, -120], 1, 2, 2, 1.5, 2, 1.5)),
+            Effect(StarSmithEffectKind.Wraith, "Wraith", Open([-60, 120, 60, -60], 1, 2, 1.5, 0.5, 0.5)),
+            Effect(StarSmithEffectKind.PhantomSteed, "Phantom Steed", Open([-30, -120, 90, -60, -120], 1, 2, 1.5, 0.5, 1, 1)),
             Effect(StarSmithEffectKind.Fleetfoot, "Fleetfoot", Open([-90, -60, -150, -150, -120], 1, 1.5, 1.5, 1, 1.5, 2)),
+            Effect(StarSmithEffectKind.Skystep, "Skystep", Open([90, -120, -150, -150], 1, 1, 0.5, 2, 2)),
+            Effect(StarSmithEffectKind.Waterstride, "Waterstride", Open([-90, -60, 90, 120], 1, 1.5, 0.5, 1, 2)),
+            Effect(StarSmithEffectKind.Homeward, "Homeward", Open([-90, -90, 150, 120, 120], 1, 2, 2, 0.5, 1, 1.5)),
+            Effect(StarSmithEffectKind.Trailblazer, "Trailblazer", Open([-150, 120, 90, 60], 1, 1.5, 2, 1.5, 2)),
             Effect(StarSmithEffectKind.Prosperity, "Prosperity", Open([-90, -150, -120, 90, 150], 1, 1, 0.5, 2, 1, 0.5)),
             Effect(StarSmithEffectKind.Treasure, "Treasure", Open([30, 60, -90, -30, -30], 1, 0.5, 0.5, 2, 1.5, 0.5)),
             Effect(StarSmithEffectKind.Wisdom, "Wisdom", Open([-150, -60, -120, -150], 1, 2, 0.5, 2, 0.5)),
             Effect(StarSmithEffectKind.Ruud, "Ruud", Open([-60, -30, 120, 30, -60], 1, 1, 2, 2, 0.5, 2)),
             Effect(StarSmithEffectKind.LuckyStrike, "Lucky Strike", Open([150, 30, 90, 90], 1, 1, 1.5, 2, 0.5)),
             Effect(StarSmithEffectKind.SmithsEye, "Smith's Eye", Open([-120, 90, 30, 90, -30], 1, 1, 0.5, 1, 1.5, 1)),
+            Effect(StarSmithEffectKind.Trail, "Trail", Open([90, 90, 30, 150], 1, 2, 2, 1, 1)),
+            Effect(StarSmithEffectKind.Footfall, "Footfall", Open([30, -60, 90, 30], 1, 0.5, 2, 1.5, 1.5)),
+            Effect(StarSmithEffectKind.Crown, "Crown", Open([-30, 90, 150, -90], 1, 2, 0.5, 1.5, 1.5)),
+            Effect(StarSmithEffectKind.Halo, "Halo", Open([-30, -30, -90, -30, 150], 1, 0.5, 1, 2, 1.5, 0.5)),
+            Effect(StarSmithEffectKind.WingsOfLight, "Wings of Light", Open([-30, 60, 150, -150], 1, 2, 1, 1, 1)),
+            Effect(StarSmithEffectKind.Aurora, "Aurora", Open([-90, 120, -30, 30], 1, 0.5, 1, 2, 2)),
         ];
     }
 

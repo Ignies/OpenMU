@@ -37,6 +37,12 @@ public class StarSmithEffectSwitches
     /// <summary>Gets or sets a value indicating whether summoning works (PR 7b-2).</summary>
     public bool Summoning { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the cosmetics show (PR 7b-3).</summary>
+    public bool Cosmetic { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether control acts on players on this world (PR 7b-3).</summary>
+    public bool ControlPvp { get; set; }
+
     /// <summary>
     /// Whether a category is on.
     /// </summary>
@@ -53,6 +59,7 @@ public class StarSmithEffectSwitches
         StarSmithEffectCategory.Triggers => this.Triggers,
         StarSmithEffectCategory.Control => this.Control,
         StarSmithEffectCategory.Summoning => this.Summoning,
+        StarSmithEffectCategory.Cosmetic => this.Cosmetic,
         _ => false,
     };
 
@@ -74,6 +81,7 @@ public class StarSmithEffectSwitches
             case StarSmithEffectCategory.Triggers: this.Triggers = on; break;
             case StarSmithEffectCategory.Control: this.Control = on; break;
             case StarSmithEffectCategory.Summoning: this.Summoning = on; break;
+            case StarSmithEffectCategory.Cosmetic: this.Cosmetic = on; break;
             default: break;
         }
     }

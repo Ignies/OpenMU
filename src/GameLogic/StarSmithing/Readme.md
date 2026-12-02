@@ -1157,3 +1157,209 @@ not know, which they show as no effect.
 Code: `StarSmithCombat` (the hooks), `StarSmithEffects` (the kinds, worn values), `StarSmithProc` and
 `IStarSmithingViewPlugIn.SendEffectProcAsync`; the update `AddStarSmithEventEffectsUpdatePlugIn`. Tests:
 `StarSmithCombatTest`, `StarSmithEffectsTest`, `StarSmithEffectProcPacketTest`.
+
+## PR 7b-3 contract
+
+The contract of PR 7b-3, the effects that need new systems (Hidden-Babylon `docs/star_smithing.md` section 16,
+catalogue `docs/star_constellations.md`): skill shape, control, summons, the rest of movement and the cosmetics,
+written before the code. It builds on "PR 7b-1 contract" and "PR 7b-2 contract": the same recipes with an `effect`,
+tier scaling, per-item cap (1.2 V), total cap (2.4 V), ceilings (3 times the catalogue value), worn values
+(`StarSmithEffects.Worn`, a percent as a factor, a flat value as its number), the dice and the clock of
+`StarSmithCombat`, and cooldowns per wearer. Multi-byte numbers are little endian.
+
+The rule for every kind: the server enforces whatever it can check (ranges, radii, projectiles, durations, control,
+summons, recall, step timing); where only the client acts (jumping, gliding, charge bars, the looks) the server carries
+the worn value in EE 36 and nothing else, so a client that cheats one of those gains nothing the server would accept.
+A count, a tile number or a number of seconds rounds half away from zero (`Math.Round(x, AwayFromZero)`), as Lightning
+Call does.
+
+### Categories and switches
+
+| Byte | JSON | Default | Holds |
+|---|---|---|---|
+| 3 | `skills` | on | Reach, Expanse, Volley, Lingering, Pull, Focus |
+| 4 | `movement` | on | Skystep, Waterstride, Homeward, Trailblazer |
+| 7 | `control` | off | Dominion, Dread, Snare, Lull, Taunt, Confusion |
+| 8 | `summoning` | off | Mirror Image, Wolf Spirit, Ember Imp, Stone Guardian, Wisp, Raven, Swarm, Wraith, Phantom Steed |
+| 9 | `cosmetic` (new) | on | Trail, Footfall, Crown, Halo, Wings of Light, Aurora |
+
+Mirror Image sits in the catalogue's Triggers table, but it puts a body in the world, so the summoning switch holds it
+with the other summons. `effectSwitches` also gains `controlPvp` (off by default): whether control works on players at
+all on this world. A stored configuration without the new switches reads the defaults.
+
+### Kinds
+
+Two PvP rules are new: `pveOnly` (the effect never acts on a player; EE 36 and the Guidebook show 0 against players)
+and `control` (the same chance against a player, only where `controlPvp` is on, for a third of the duration).
+
+| Kind | JSON | Cat | Unit | Value | PvP | What the server does (hook) |
+|---|---|---|---|---|---|---|
+| 69 | `reach` | 3 | tiles | 2 | self | every skill's range +round(x) tiles (`EnhanceTreeEffects.GetReach`, Range) |
+| 70 | `expanse` | 3 | % | 20 | self | an area skill's radius +round(radius times x) tiles (`GetReach`, Radius) |
+| 71 | `volley` | 3 | projectiles | 1 | self | a multi-projectile skill (`ProjectileCount` above 1) fires round(x) more (`DeferredHitScheduler.GetExtraProjectiles`) |
+| 73 | `lingering` | 3 | % | 25 | self | a buff skill (`SkillType.Buff`) the wearer casts lasts x% longer (`ApplyMagicEffectAsync`) |
+| 75 | `pull` | 3 | tiles | 1 | pveOnly | an area skill hit draws the monster round(x) tiles toward the wearer, never closer than 1 tile, once a second a monster; never a monster immune to debuffs (`AfterHitAsync`) |
+| 78 | `focus` | 3 | % | 25 | self | Nova, OpenMU's one charged skill, charges x% faster: the server's stage delay is 500 ms / (1 + x) (`NovaSkillStartPlugin.StageDelay`); the client follows the stages it is sent |
+| 91 | `dominion` | 7 | % | 3 | pveOnly | x% chance on hit: the monster fights for the wearer 8 s (effect 505, `Stats.IsCharmed`: it attacks the nearest other monster and no player); one charmed monster a wearer |
+| 92 | `dread` | 7 | % | 5 | control | x% chance on hit: the target flees 3 s (effect 503, `IsStunned`), moved up to 3 tiles away from the wearer (a monster walks, a player is moved) |
+| 93 | `snare` | 7 | % | 4 | control | x% chance on hit: the target is rooted 1.5 s (effect 502, `IsFrozen`; monsters and players cannot walk) |
+| 94 | `lull` | 7 | % | 4 | control | x% chance on hit: the target sleeps 4 s (effect 0x48, `IsAsleep`; any damage wakes it, as OpenMU's sleep) |
+| 95 | `taunt` | 7 | % | 50 | pveOnly | x% chance a hit makes the monster target the wearer |
+| 96 | `confusion` | 7 | % | 3 | control | x% chance on hit: the target moves at random 1.5 s (effect 504, `IsStunned`, moved to a random tile within 2) |
+| 80 | `mirrorImage` | 8 | s | 4 | self | taking a critical or excellent hit: a decoy stands where the wearer is for x s and the monsters within 5 tiles target it; cooldown 90 s |
+| 97 | `wolfSpirit` | 8 | % | 15 | pveOnly | while worn: a wolf companion; each of its hits deals x% of the wearer's damage |
+| 98 | `emberImp` | 8 | % | 12 | pveOnly | while worn: an imp companion; each of its hits deals x% of the wearer's damage |
+| 99 | `stoneGuardian` | 8 | s | 8 | self | a hit leaving the wearer under 30% HP: a golem for x s, the monsters within 5 tiles target it; cooldown 120 s |
+| 100 | `wisp` | 8 | % | 1 | self | while worn: a wisp companion heals the wearer x% of the maximum HP every 5 s |
+| 101 | `raven` | 8 | % | 6 | pveOnly | while worn: a raven companion marks the nearest boss or elite within 10 tiles; the wearer's damage to the mark +x% |
+| 102 | `swarm` | 8 | bats | 3 | pveOnly | a kill: a swarm for 3 s; each of its bites deals 10% of the wearer's damage to up to round(x) monsters within 2 tiles of its target |
+| 103 | `wraith` | 8 | s | 6 | self | a kill of a monster that is no boss or elite: it rises as the wearer's wraith for x s (its own definition, its own damage) |
+| 104 | `phantomSteed` | 8 | % | 10 | self | movement speed x% higher while a mount is in the pet slot (Uniria, Dinorant, Dark Horse, Fenrir), in the server's step timing (`PlayerMovement`) |
+| 106 | `skystep` | 4 | % | 20 | self | worn value only: the client jumps and glides x% further |
+| 107 | `waterstride` | 4 | % | 30 | self | `MovementSpeedUnderwater` (multiplied), so the server's step timing under water agrees with the client's swimming |
+| 108 | `homeward` | 4 | % | 20 | self | a killing blow (after Phoenix): x% chance to return to the map's spawn gate with 10% of the maximum HP instead of dying; once an hour, the hour starts on a recall (`TrySaveFromDeathAsync`) |
+| 109 | `trailblazer` | 4 | tiles | 2 | self | a skill that moves the caster (`MovesToTarget`) reaches round(x) tiles further (`GetReach`, Range) |
+| 116 | `trail` | 9 | flat | 1 | self | none: a look |
+| 117 | `footfall` | 9 | flat | 1 | self | none: a look |
+| 118 | `crown` | 9 | flat | 1 | self | none: a look |
+| 119 | `halo` | 9 | flat | 1 | self | none: a look |
+| 120 | `wingsOfLight` | 9 | flat | 1 | self | none: a look |
+| 121 | `aurora` | 9 | flat | 1 | self | none: a look |
+
+A cosmetic's value is its strength: the layer's tier-scaled value (0.2 at Faint up to 1.2 at Chroma) is how bright the
+client draws it.
+
+### Control
+
+- Never on a boss: a monster immune to debuffs or whose name says Boss. A monster immune to debuffs takes no control at
+  all.
+- At most one control a hit, rolled in the order Dominion, Dread, Snare, Lull, Confusion; Taunt rolls apart.
+- Against a player only where `controlPvp` is on, for a third of the duration (Dread 1 s, Snare 0.5 s, Lull 1.33 s,
+  Confusion 0.5 s); Dominion and Taunt never act on players. Unshaken and Cleanse act on them as on any stun, freeze or
+  sleep.
+- Dominion: the charm ends after its 8 s or with the death of the charmed monster; the monster forgets its target when
+  the charm ends.
+
+### Summons
+
+- A summon is OpenMU's player summon (`PlayerSummon`, the one a Summoner or an Elf calls): a monster spawned beside the
+  wearer with `SummonedMonsterIntelligence`, so it **counts against OpenMU's limit of one summon a player**. A Star
+  Smith summon never replaces a summon the player called with a skill; a skill summon replaces a Star Smith one, as it
+  replaces any summon.
+- **Bound to the wearer:** it follows and fights for the wearer and never attacks players. **It vanishes on a map
+  change** (OpenMU carries a skill summon to the next map; a Star Smith one is removed), and when the worn value of its
+  kind is 0 at the next check.
+- **Companions** (Wolf Spirit, Ember Imp, Wisp, Raven) appear on the wearer's next hit, given or taken, while worn;
+  with several worn the first of 97, 98, 100, 101 with a value is the one. One that died comes back 10 s later at the
+  earliest. Wisp and Raven are passive: they follow and never attack.
+- **Event summons** (Mirror Image, Stone Guardian, Swarm, Wraith) live for their time and replace a companion or another
+  event summon of the wearer while they live; the companion comes back on the next hit after. The decoy never acts.
+- The damage of a Wolf, an Imp or a Swarm hit is the wearer's damage times its share: the wearer's damage is the mean of
+  the minimum and maximum base damage of the wearer's highest damage type (physical, wizardry, curse).
+- If a world has no monster of a body's number, that summon does not appear.
+
+| Kind | Body (monster number) | Life | Acts |
+|---|---|---|---|
+| 80 Mirror Image | 151 Soldier, drawn by the client as a copy of the wearer | x s | never (stands; taunts on appearing) |
+| 97 Wolf Spirit | 1 Hound (the Bloody Wolf, 60, is a giant tusked beast in the Hidden client) | while worn | fights |
+| 98 Ember Imp | 37 Devil | while worn | fights |
+| 99 Stone Guardian | 32 Stone Golem | x s | fights; taunts on appearing |
+| 100 Wisp | 11 Ghost | while worn | passive, heals |
+| 101 Raven | 69 Alquamos | while worn | passive, marks |
+| 102 Swarm | 419 Polluted Butterfly | 3 s | fights |
+| 103 Wraith | the killed monster's own number | x s | fights |
+| 104 Phantom Steed | none: the wearer's own mount | while worn | the client draws the mount as a phantom |
+
+The bodies are the server's (hit points, defence, size); a client may draw its own look over a Star Smith summon, named
+by EE AB's summon row (wolf, imp, golem, wisp, raven, bats, wraith).
+
+### Cooldowns
+
+Per wearer, never per item: Mirror Image 90 s, Stone Guardian 120 s, Homeward 1 hour, a dead companion 10 s, Pull once
+a second per monster, one charmed monster at a time.
+
+### What a client applies
+
+The client reads each kind's worn value as 7b-1's: the sum of the worn items' EE 36 values, capped at twice the
+Guidebook's per-item cap.
+
+| Kind | The client | The server |
+|---|---|---|
+| Reach | adds round(x) tiles to every skill's range when it walks into range | checks the range with the same tiles |
+| Expanse | draws and picks targets in the radius grown by round(radius times x) tiles | accepts hits in that radius only |
+| Volley | draws round(x) more projectiles of a multi-projectile skill | picks the lanes and targets of every projectile |
+| Lingering | shows a buff it cast x% longer | ends the buff x% later |
+| Focus | nothing: it draws the Nova stages the server sends | Nova's stages x% sooner |
+| Trailblazer | lets a dash or charge skill target round(x) tiles further | checks that range |
+| Skystep | jumps and glides x% further | nothing |
+| Waterstride | swims x% faster | times the steps under water x% faster |
+| Phantom Steed | rides x% faster with a mount, draws it as a phantom | times the steps x% faster with a mount |
+| Cosmetics | draws the look at the tier's strength | nothing |
+
+Everything else (control, summons, Pull, Homeward) is the server's; the client draws EE AB.
+
+### Default constellations of 7b-3
+
+Recipe number = 200 + the catalogue number, made like 7b-1's (every item kind, the skill orb and scroll family, no
+hint, no outcome table, ingredients lost on a fail, 10 experience per base placement, look 0, the default extension).
+Shapes are the catalogue's exactly; the value is its Virulent value (a cosmetic's is 1). The defaults grow from 96 to
+127 recipes, within `MaximumRecipes` (160), which stays.
+
+| # | Name | Shape | # | Name | Shape |
+|---|---|---|---|---|---|
+| 269 | Reach | 5 · 30R 120R 150L · 1 : 1.5 : 1.5 : 0.5 | 299 | Stone Guardian | 7 · 60R 120L 30L 120R 30L · 1 : 0.5 : 1.5 : 2 : 1.5 : 1 |
+| 270 | Expanse | 6 · 30R 120R 120R 60L · 1 : 0.5 : 1.5 : 2 : 1.5 | 300 | Wisp | 7 · 60L 30R 30L 60L 120R · 1 : 2 : 0.5 : 2 : 2 : 1 |
+| 271 | Volley | 6 · 120R 90R 120R 120R · 1 : 0.5 : 0.5 : 1.5 : 0.5 | 301 | Raven | 7 · 150L 30R 60R 150R 150R · 1 : 1 : 2 : 1.5 : 2 : 2 |
+| 273 | Lingering | 6 · 150R 30R 120L 120R · 1 : 0.5 : 2 : 2 : 1 | 302 | Swarm | 7 · 30L 150L 90R 150L 120R · 1 : 2 : 2 : 1.5 : 2 : 1.5 |
+| 275 | Pull | 6 · 150L 90R 120R 60R · 1 : 1.5 : 1.5 : 1 : 1.5 | 303 | Wraith | 6 · 60R 120L 60L 60R · 1 : 2 : 1.5 : 0.5 : 0.5 |
+| 278 | Focus | 5 · 120L 30L 30R · 1 : 0.5 : 0.5 : 1.5 | 304 | Phantom Steed | 7 · 30R 120R 90L 60R 120R · 1 : 2 : 1.5 : 0.5 : 1 : 1 |
+| 280 | Mirror Image | 6 · 90L 120R 120R 30L · 1 : 0.5 : 1.5 : 2 : 2 | 306 | Skystep | 6 · 90L 120R 150R 150R · 1 : 1 : 0.5 : 2 : 2 |
+| 291 | Dominion | 7 · 90L 120L 90R 60R 60L · 1 : 1.5 : 0.5 : 2 : 1 : 1 | 307 | Waterstride | 6 · 90R 60R 90L 120L · 1 : 1.5 : 0.5 : 1 : 2 |
+| 292 | Dread | 7 · 90R 120R 150R 60R 30R · 1 : 1 : 0.5 : 0.5 : 1 : 0.5 | 308 | Homeward | 7 · 90R 90R 150L 120L 120L · 1 : 2 : 2 : 0.5 : 1 : 1.5 |
+| 293 | Snare | 6 · 60R 60R 30R 60L · 1 : 1 : 0.5 : 1.5 : 2 | 309 | Trailblazer | 6 · 150R 120L 90L 60L · 1 : 1.5 : 2 : 1.5 : 2 |
+| 294 | Lull | 7 · 90R 30L 30R 120L 60L · 1 : 2 : 0.5 : 0.5 : 0.5 : 0.5 | 316 | Trail | 6 · 90L 90L 30L 150L · 1 : 2 : 2 : 1 : 1 |
+| 295 | Taunt | 6 · 60L 90L 90L 60R · 1 : 1.5 : 1 : 1.5 : 0.5 | 317 | Footfall | 6 · 30L 60R 90L 30L · 1 : 0.5 : 2 : 1.5 : 1.5 |
+| 296 | Confusion | 6 · 150R 120R 90L 30R · 1 : 2 : 1.5 : 1.5 : 0.5 | 318 | Crown | 6 · 30R 90L 150L 90R · 1 : 2 : 0.5 : 1.5 : 1.5 |
+| 297 | Wolf Spirit | 6 · 90L 90R 60R 90R · 1 : 1 : 1 : 1.5 : 1 | 319 | Halo | 7 · 30R 30R 90R 30R 150L · 1 : 0.5 : 1 : 2 : 1.5 : 0.5 |
+| 298 | Ember Imp | 6 · 150R 150R 30R 120R · 1 : 1.5 : 1.5 : 1 : 1.5 | 320 | Wings of Light | 6 · 30R 60L 150L 150R · 1 : 2 : 1 : 1 : 1 |
+| | | | 321 | Aurora | 6 · 90R 120L 30R 30L · 1 : 0.5 : 1 : 2 : 2 |
+
+`AddStarSmithSystemEffectsUpdatePlugIn` adds every default effect number a world lacks (the 7b-1 and 7b-2 ones too),
+as the earlier updates did; a number the operator took keeps the operator's recipe. No migration: no entity changes
+(effects and switches live in the configuration's JSON).
+
+### Proc wire
+
+EE 36 and the Guidebook carry the new kinds with no change (the unit byte is 1, flat, for tiles, projectiles, seconds,
+bats and the cosmetics). EE AB (`C1 EE AB StarSmithEffectProc`, 18 bytes, PR 7b-2) gains these rows; the target of a
+summon row is the summon's object id, so the client finds its body:
+
+| Kind | Target | Value | Count | Point | Duration |
+|---|---|---|---|---|---|
+| 75 pull, one per foe | pulled foe | tiles moved | 0 | the foe's new point | 0 |
+| 80 mirror image | the decoy | 0 | 0 appeared, 1 vanished | decoy | life ms on appearing |
+| 91 dominion | charmed foe | 0 | 0 charmed, 1 charm ended | foe | 8000 when charmed |
+| 92 dread | fleeing target | 0 | 0 | the flight's end point | ms |
+| 93 snare | rooted target | 0 | 0 | target | ms |
+| 94 lull | sleeping target | 0 | 0 | target | ms |
+| 95 taunt | taunted foe | 0 | 0 | foe | 0 |
+| 96 confusion | confused target | 0 | 0 | the target's new point | ms |
+| 97 wolf spirit | the wolf | 0 | 0 appeared, 1 vanished | wolf | 0 |
+| 98 ember imp | the imp | 0 | 0 appeared, 1 vanished | imp | 0 |
+| 99 stone guardian | the golem | 0 | 0 appeared, 1 vanished | golem | life ms on appearing |
+| 100 wisp | the wisp | HP healed on a heal | 0 appeared, 1 vanished, 2 healed (wearer) | wisp, or the wearer on a heal | 0 |
+| 101 raven | the raven, or the mark | bonus % x100 on a mark | 0 appeared, 1 vanished, 2 marked | raven, or the mark | 0 |
+| 102 swarm | the swarm | 0 | 0 appeared, 1 vanished | swarm | 3000 on appearing |
+| 103 wraith | the wraith | the monster number of its body | 0 appeared, 1 vanished | wraith | life ms on appearing |
+| 108 homeward | none | HP left | 0 | the point the wearer left | 0 |
+
+Only the wisp's heal (count 2) goes to the wearer alone. Reach, Expanse, Volley, Lingering, Focus, Phantom Steed,
+Skystep, Waterstride, Trailblazer and the cosmetics send nothing.
+
+**PR 7b-2 clients** keep working: EE AB rows of kinds they do not know are ignored, the new summons and control effects
+arrive as ordinary monsters and magic effects (the numbers from 500 up stay unseen, 0x48 is the client's own sleep).
+
+Code: `StarSmithCombat` (the hooks; its `Control`, `Summons` and `Shape` parts), `StarSmithEffects`,
+`StarSmithEffectSwitches` (`Cosmetic`, `ControlPvp`), `PlayerSummon` (a Star Smith kind, removed on a map change),
+`SummonedMonsterIntelligence` (passive), `BasicMonsterIntelligence` (charm, taunt); the update
+`AddStarSmithSystemEffectsUpdatePlugIn`. Tests: `StarSmithSystemsTest`, `StarSmithRecipesDataTest`.

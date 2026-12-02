@@ -129,9 +129,10 @@ public sealed class DeferredHitScheduler
             return 0;
         }
 
+        var volley = StarSmithing.StarSmithCombat.ExtraProjectiles(player);
         return skillEntry.EnsureSkillAttributes(player.Attributes!) is { } skillAttributes
-            ? (int)skillAttributes[Stats.SkillExtraProjectiles]
-            : 0;
+            ? (int)skillAttributes[Stats.SkillExtraProjectiles] + volley
+            : volley;
     }
 
     private List<WavefrontTick> CollectWavefrontTicks(HashSet<ushort> excludedIds, int attackRound, int remainingAttacks, TimeSpan roundDelay)

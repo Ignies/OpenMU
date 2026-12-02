@@ -15,6 +15,9 @@ using System.Text.Json.Nodes;
 /// </summary>
 public static class StarSmithConfigJson
 {
+    /// <summary>The switch of control on players, beside the categories (Readme.md "PR 7b-3 contract").</summary>
+    private const string ControlPvpName = "controlPvp";
+
     private static readonly (StarSmithTargetKind Kind, string Name)[] Targets =
     [
         (StarSmithTargetKind.Weapon, "weapon"), (StarSmithTargetKind.Armor, "armor"), (StarSmithTargetKind.Wings, "wings"),
@@ -125,6 +128,7 @@ public static class StarSmithConfigJson
             json[Name(category)] = switches.IsOn(category);
         }
 
+        json[ControlPvpName] = switches.ControlPvp;
         return json;
     }
 
@@ -270,7 +274,11 @@ public static class StarSmithConfigJson
             foreach (var (name, _) in o)
             {
                 var category = System.Enum.GetValues<StarSmithEffectCategory>().Where(c => Name(c) == name).Cast<StarSmithEffectCategory?>().FirstOrDefault();
-                if (category is null)
+                if (name == ControlPvpName)
+                {
+                    switches.ControlPvp = this.Bool(o, name, at);
+                }
+                else if (category is null)
                 {
                     errors.Add(new($"{at}.{name}", "Not a category."));
                 }

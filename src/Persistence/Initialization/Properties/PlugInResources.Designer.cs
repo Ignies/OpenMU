@@ -917,6 +917,12 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
         /// <summary>Gets the localized AddStarSmithEventEffectsUpdatePlugIn_Description text.</summary>
         public static string AddStarSmithEventEffectsUpdatePlugIn_Description => ResourceManager.GetString("AddStarSmithEventEffectsUpdatePlugIn_Description", resourceCulture)!;
 
+        /// <summary>Gets the localized AddStarSmithSystemEffectsUpdatePlugIn_Name text.</summary>
+        public static string AddStarSmithSystemEffectsUpdatePlugIn_Name => ResourceManager.GetString("AddStarSmithSystemEffectsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AddStarSmithSystemEffectsUpdatePlugIn_Description text.</summary>
+        public static string AddStarSmithSystemEffectsUpdatePlugIn_Description => ResourceManager.GetString("AddStarSmithSystemEffectsUpdatePlugIn_Description", resourceCulture)!;
+
         /// <summary>Gets the localized AddStarSmithEffectsUpdatePlugIn_Name text.</summary>
         public static string AddStarSmithEffectsUpdatePlugIn_Name => ResourceManager.GetString("AddStarSmithEffectsUpdatePlugIn_Name", resourceCulture)!;
 
