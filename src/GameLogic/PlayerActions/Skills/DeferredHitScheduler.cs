@@ -62,7 +62,7 @@ public sealed class DeferredHitScheduler
         this._extraProjectiles = extraProjectiles;
         this._applyHitAsync = applyHitAsync;
         this._origin = new SkillCasterOrigin(player.Position, player.CurrentMap);
-        this._laneFilter = settings is { UseFrustumFilter: true } ? AreaSkillTargetSelector.GetLaneFilter(settings) : null;
+        this._laneFilter = settings is { UseFrustumFilter: true } ? AreaSkillTargetSelector.GetLaneFilter(settings, player) : null;
         this._reach = EnhanceTreeEffects.GetReach(player, skill);
     }
 

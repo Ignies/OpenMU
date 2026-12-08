@@ -1195,7 +1195,7 @@ and `control` (the same chance against a player, only where `controlPvp` is on, 
 | Kind | JSON | Cat | Unit | Value | PvP | What the server does (hook) |
 |---|---|---|---|---|---|---|
 | 69 | `reach` | 3 | tiles | 2 | self | every skill's range +round(x) tiles (`EnhanceTreeEffects.GetReach`, Range) |
-| 70 | `expanse` | 3 | % | 20 | self | an area skill's radius +round(radius times x) tiles (`GetReach`, Radius) |
+| 70 | `expanse` | 3 | % | 20 | self | an area skill's radius +round(radius times x) tiles (`GetReach`, Radius); a cone (a frustum skill) grows its distance and its end width each by round(value times x) tiles, its start width stays (`StarSmithCombat.ConeGrowth`, `AreaSkillTargetSelector.GetLaneFilter`) |
 | 71 | `volley` | 3 | projectiles | 1 | self | a multi-projectile skill (`ProjectileCount` above 1) fires round(x) more (`DeferredHitScheduler.GetExtraProjectiles`) |
 | 73 | `lingering` | 3 | % | 25 | self | a buff skill (`SkillType.Buff`) the wearer casts lasts x% longer (`ApplyMagicEffectAsync`) |
 | 75 | `pull` | 3 | tiles | 1 | pveOnly | an area skill hit draws the monster round(x) tiles toward the wearer, never closer than 1 tile, once a second a monster; never a monster immune to debuffs (`AfterHitAsync`) |
@@ -1228,6 +1228,13 @@ and `control` (the same chance against a player, only where `controlPvp` is on, 
 
 A cosmetic's value is its strength: the layer's tier-scaled value (0.2 at Faint up to 1.2 at Chroma) is how bright the
 client draws it.
+
+Expanse on a cone: the cones are OpenMU's frustum skills (`AreaSkillSettings.UseFrustumFilter`): Twister, Aqua Beam,
+Triple Shot, Penetration, Fire Slash, Power Slash, Electric Spike, Force Wave, Stun, Fire Scream, Multi-Shot, Flame
+Strike, Chaotic Diseier and the master skills that copy their settings. `FrustumDistance` and `FrustumEndWidth` each
+grow by round(value times x) tiles, `FrustumStartWidth` stays; the lane filter (`GetLaneFilter`, cached per growth),
+the projectile lanes, the deferred hits, Force Wave and the area query all use the grown cone, and the skill's Radius
+in `GetReach` is the distance's growth, so the hit validator accepts the same reach.
 
 ### Control
 
@@ -1286,7 +1293,7 @@ Guidebook's per-item cap.
 | Kind | The client | The server |
 |---|---|---|
 | Reach | adds round(x) tiles to every skill's range when it walks into range | checks the range with the same tiles |
-| Expanse | draws and picks targets in the radius grown by round(radius times x) tiles | accepts hits in that radius only |
+| Expanse | draws and picks targets in the radius grown by round(radius times x) tiles, a cone in its distance and end width grown the same way | accepts hits in that radius or cone only |
 | Volley | draws round(x) more projectiles of a multi-projectile skill | picks the lanes and targets of every projectile |
 | Lingering | shows a buff it cast x% longer | ends the buff x% later |
 | Focus | nothing: it draws the Nova stages the server sends | Nova's stages x% sooner |

@@ -33,6 +33,22 @@ public sealed partial class StarSmithCombat
     }
 
     /// <summary>
+    /// What Expanse adds to a cone (a frustum skill): its end width and its distance each grow by round(value times x)
+    /// tiles, as a circle's radius does; the start width stays.
+    /// </summary>
+    /// <param name="caster">The caster.</param>
+    /// <param name="settings">The cone's area settings.</param>
+    /// <returns>The tiles added to the end width and to the distance.</returns>
+    public static (int EndWidth, int Distance) ConeGrowth(IAttacker caster, AreaSkillSettings settings)
+    {
+        var expanse = Worn(caster, StarSmithEffectKind.Expanse, false);
+        return expanse > 0 && settings.UseFrustumFilter
+            ? ((int)Math.Round(settings.FrustumEndWidth * expanse, MidpointRounding.AwayFromZero),
+                (int)Math.Round(settings.FrustumDistance * expanse, MidpointRounding.AwayFromZero))
+            : default;
+    }
+
+    /// <summary>
     /// The projectiles Volley adds to a multi-projectile skill.
     /// </summary>
     /// <param name="caster">The caster.</param>
@@ -69,12 +85,13 @@ public sealed partial class StarSmithCombat
         => skill.SkillType is SkillType.AreaSkillAutomaticHits or SkillType.AreaSkillExplicitHits or SkillType.AreaSkillExplicitTarget;
 
     /// <summary>
-    /// The radius of a skill's area, in tiles: its effect range, half its target area, its range for an area around the
-    /// caster, or its implicit target range.
+    /// The radius of a skill's area, in tiles: a cone's distance, its effect range, half its target area, its range for
+    /// an area around the caster, or its implicit target range.
     /// </summary>
     private static double AreaRadius(Skill skill)
         => skill.AreaSkillSettings switch
         {
+            { UseFrustumFilter: true } settings => settings.FrustumDistance,
             { EffectRange: > 0 } settings => settings.EffectRange,
             { UseTargetAreaFilter: true, TargetAreaDiameter: > 0 } settings => settings.TargetAreaDiameter / 2.0,
             _ when IsAreaSkill(skill) => skill.Range,
