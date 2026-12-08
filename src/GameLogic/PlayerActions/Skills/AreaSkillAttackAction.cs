@@ -223,7 +223,7 @@ public class AreaSkillAttackAction
         {
             // Order targets by distance to process nearest targets first
             orderedTargets.Sort((a, b) => player.GetDistanceTo(a).CompareTo(player.GetDistanceTo(b)));
-            filter = AreaSkillTargetSelector.GetLaneFilter(areaSkillSettings);
+            filter = AreaSkillTargetSelector.GetLaneFilter(areaSkillSettings, player);
             projectileCount = areaSkillSettings.ProjectileCount + extraProjectiles;
             attackRounds = 1; // One attack round per projectile
             maxAttacks = projectileCount;
