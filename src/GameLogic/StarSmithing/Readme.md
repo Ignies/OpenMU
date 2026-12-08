@@ -1363,3 +1363,118 @@ Code: `StarSmithCombat` (the hooks; its `Control`, `Summons` and `Shape` parts),
 `StarSmithEffectSwitches` (`Cosmetic`, `ControlPvp`), `PlayerSummon` (a Star Smith kind, removed on a map change),
 `SummonedMonsterIntelligence` (passive), `BasicMonsterIntelligence` (charm, taunt); the update
 `AddStarSmithSystemEffectsUpdatePlugIn`. Tests: `StarSmithSystemsTest`, `StarSmithRecipesDataTest`.
+
+## PR 7c contract
+
+The contract of PR 7c, Freedom and binding (Hidden-Babylon `docs/star_smithing.md` sections 15 and 16 "7c", catalogue
+`docs/star_constellations.md` "Freedom and binding"), written before the code. It builds on the 7b contracts: the same
+recipes with an `effect`, tier scaling (Faint 20% to Chroma 120%), per-item cap (1.2 V), total cap (2.4 V), ceilings (3
+times the catalogue value), worn values and category switches. Multi-byte numbers are little endian.
+
+### Categories and switches
+
+| Byte | JSON | Default | Holds |
+|---|---|---|---|
+| 10 | `freedom` | off | Freedom |
+| 11 | `binding` | on | Lightness, Endurance, Steadfast, Kinship |
+
+Freedom changes what a server allows, so it is its own switch, off by default (design section 15). With `freedom` off
+the constellation **does not exist** on that world: recipe 223 is no candidate of an attempt (a drawing cannot match it),
+the Guidebook neither lists it nor counts it, and freed items keep their class lock there. Binding is the catalogue's
+"rules of the item itself", on like the other non-risky categories. A stored configuration without the new switches
+reads the defaults; `effectSwitches` in `smithing.config` and `smithing.setConfig` gains both names.
+
+### Kinds
+
+| Kind | JSON | Cat | Unit | Value | PvP | What the server does (hook) |
+|---|---|---|---|---|---|---|
+| 23 | `freedom` | 10 | flat | 1 | self | a seal at Lustre or better on a class-locked item sets the record's `Freed` (below) |
+| 24 | `lightness` | 11 | % | 30 | self | the item's own strength and agility requirements times (1 - x) (`Player.CompliesRequirements`) |
+| 25 | `endurance` | 11 | % | 60 | self | the item loses durability (1 - x) times as fast (`Player.DecreaseItemDurabilityAsync`) |
+| 26 | `steadfast` | 11 | flat | 1 | self | the item never drops on death (`StarSmithBinding.KeepsOnDeath`) |
+| 27 | `kinship` | 11 | % | 25 | self | the party member nearest the wearer gets x of the wearer's smithed boosts (below) |
+
+- **Item rules.** Lightness, Endurance and Steadfast act on the item that carries them, never on the rest of the set:
+  x is the sum of that item's layers of the kind, tier-scaled, at most the per-item cap (1.2 V), and in code at most
+  90% (a requirement or a wear rate never reaches 0, whatever an operator sets). They are read from the item's layers
+  (`StarSmithLayerBook`) when the rule runs, so Lightness counts before the item is worn. Requirements round up
+  (`ceil(value times (1 - x))`). Steadfast acts at any tier.
+- **Kinship** is a worn value like 7b-2's (`Star Smith Kinship`, its pool capped at 2.4 V, a factor). The **giver's
+  boosts** are its PR 6 boosts as the giver itself gets them: per stat and context, each worn item's boosts at most the
+  per-item cap, summed, at most the total cap. The receiver is the giver's party member nearest to it: alive, on the
+  same map, within 10 tiles, the lower party index on a tie. It gets giver's boosts times x, per stat and context,
+  into its **own** boost pools, so its own total caps still hold; a share is never shared again (the giver's own items
+  only). It follows the giver and the party: it is made again when a party member moves, the giver's worn boosts or
+  layers change, or one of them leaves the map, and dropped when the receiver leaves the party or the range.
+- **Steadfast's hook:** OpenMU drops no items on a player's death (`Player.OnDeathAsync` has no drop), so the hook is
+  the rule every drop-on-death a world adds must ask; nothing else changes today. The client shows it.
+- The binding kinds send no EE AB row; EE 36 and the Guidebook carry them like every kind (unit byte 1 for the flat
+  ones).
+
+### Freedom
+
+- **The record.** `ItemCustomization` gains `Freed` (bool, default false) and `FreedAt` (time, null), migration
+  `AddStarSmithFreedom`, compiled models regenerated for the EntityData, Account and Trade contexts.
+- **The threshold.** A seal (a new Freedom layer, or a reseal that raises it) sets `Freed` and `FreedAt` when its tier
+  is **Lustre or better**, `freedom` is on, and the item is class-locked (its definition's class list is not every
+  class of the configuration). A weaker seal, or one on an item every class may already wear, gives the look only.
+  **Nothing a smith does clears it**: a later seal, a weaker reseal and a crack's downgrade (which clears the layers)
+  keep it; only an admin's revoke does. Freedom takes a slot like any layer.
+- **The equip rule.** `Player.CompliesRequirements` reads the class list as "every class" when the item is freed **and**
+  Freedom is in effect (Star Smithing on, `freedom` on); level, stat and other requirements stay. The server knows the
+  flag of every item of the inventory from the map entry (`LoadBoostsAsync`), and an item that comes from elsewhere
+  (vault, trade) is read once before its first equip check (`StarSmithingFeaturePlugIn.KnowAsync`).
+- **Skills stay with their classes:** an item's skill is added only for a class its skill lists (`SkillList`, as
+  before); for any other class a freed item gives its defence, damage and options only. Wings keep their own model.
+- **A revoke or a switch turned off** does not take an item off a body: it stays worn, as an item whose requirements
+  are no longer met does, and the next equip checks the lock again.
+
+### Wire
+
+- `C2 EE 34 ItemCustomizations` (and EE 39): flag **128** of an entry = freed and in effect on this world (every class
+  may equip it here), so a client lets any class equip it without asking EE 36. Older clients ignore the bit.
+- `C2 EE 36 ItemCustomizationDetail` grows from 640 to **641** bytes:
+
+  | Index | Size | Field |
+  |---|---|---|
+  | 640 | 1 | Freedom: 1 freed (the record), 2 in effect on this world; 0 not freed |
+
+  The tooltip says "Freed: every class" in place of the class list for 3, and may say the lock holds here for 1.
+  **PR 7b clients** keep working: EE 36 grows at its end, EE 34 uses a bit they never read, and the new kind and
+  category bytes show as no effect.
+- `C2 EE 90 StarSmithGuidebook`: unchanged; the category byte (57) of a shape line is 10 or 11 for the new rows.
+
+### Bridge
+
+- `smithing.freed` (read, role Viewer; site flag `smithing.view`), no arguments. Result, newest first, at most 500:
+  `{ "freedomOn": true, "items": [{ "customizationId", "itemId", "group", "number", "itemName", "level", "name",
+  "owner": { "kind": "character" | "vault" | "none", "name" }, "freedAt", "version" }] }`.
+- `smithing.revokeFreedom` (write, role Operator; site flag `smithing.edit`), arguments `customizationId`, `reason` (1
+  to 200 characters), `apply`, `confirmationToken`. A preview answers `{ "change": { "kind": "revokeFreedom", "itemId",
+  "freedAt", "version", "reason" }, "confirmationToken" }`; the apply clears `Freed` and `FreedAt`, raises `Version`,
+  and forgets the item (`ItemCustomizationCache.Forget`), so viewers are told again (EE 39) and the next equip reads
+  the lock. A record that is not freed is refused (`invalid`, "That item is not freed.").
+
+### Default constellations of 7c
+
+Recipe number = 200 + the catalogue number, made like 7b-1's (every item kind, the skill orb and scroll family, no
+hint, no outcome table, ingredients lost on a fail, 10 experience per base placement, look 0, the default extension).
+Shapes are the catalogue's exactly; the value is its Virulent value. The defaults grow from 127 to 132, within
+`MaximumRecipes` (160).
+
+| # | Name | Shape |
+|---|---|---|
+| 223 | Freedom | 5 · 120R 120L 120L · 1 : 1 : 1 : 1 |
+| 224 | Lightness | 4 · 120L 60L · 1 : 1.5 : 2 |
+| 225 | Endurance | 4 · 30R 60R · 1 : 1.5 : 1.5 |
+| 226 | Steadfast | 4 · 120R 60L · 1 : 0.5 : 1 |
+| 227 | Kinship | 5 · 90L 30R 60R · 1 : 1.5 : 1 : 1 |
+
+`AddStarSmithFreedomUpdatePlugIn` adds every default effect number a world lacks (the 7b ones too), as the earlier
+updates did; a number the operator took keeps the operator's recipe. The switches need no update.
+
+Code: `StarSmithFreedom` (the threshold, the flag, the equip rule), `StarSmithBinding` (Lightness, Endurance,
+Steadfast), `StarSmithKinship`, `StarSmithEffects`, `StarSmithEffectSwitches` (`Freedom`, `Binding`),
+`StarSmithingOperations` (`FreedAsync`, `RevokeFreedomAsync`); the update `AddStarSmithFreedomUpdatePlugIn`. Tests:
+`StarSmithFreedomTest`, `StarSmithBindingTest`, `ItemCustomizationViewTest`, `StarSmithRecipesDataTest`,
+`StarSmithingOperationsTests`, `CompiledModelTests`.
