@@ -1977,6 +1977,8 @@ internal sealed class BasicModelConverter
         target.Version = source.Version;
         target.Locked = source.Locked;
         target.LockedAt = source.LockedAt;
+        target.Freed = source.Freed;
+        target.FreedAt = source.FreedAt;
         target.CreatedBy = source.CreatedBy;
         target.UpdatedAt = source.UpdatedAt;
         return target;
