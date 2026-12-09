@@ -11,6 +11,7 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.EnhanceTree;
+using MUnique.OpenMU.GameLogic.PlayerActions.Skills;
 using MUnique.OpenMU.GameLogic.StarSmithing;
 using MUnique.OpenMU.Pathfinding;
 
@@ -206,6 +207,42 @@ public class StarSmithSystemsTest
             Assert.That(StarSmithCombat.ExtraProjectiles(player), Is.EqualTo(1));
             Assert.That(StarSmithCombat.LingeringFactor(player, buff), Is.EqualTo(1.25f).Within(0.0001f));
             Assert.That(StarSmithCombat.LingeringFactor(player, bolt), Is.EqualTo(1f), "not a buff");
+        });
+    }
+
+    /// <summary>
+    /// Expanse grows a cone (a frustum skill) as it grows a circle: its distance and its end width each by
+    /// round(value times x) tiles, the start width stays; the cone's lane filter and area query follow.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task ExpanseGrowsConesAsync()
+    {
+        await using var player = await PlayerAsync().ConfigureAwait(false);
+        player.Position = new Point(100, 100);
+        var settings = new AreaSkillSettings { UseFrustumFilter = true, FrustumStartWidth = 1, FrustumEndWidth = 4.5f, FrustumDistance = 7, ProjectileCount = 1 };
+        var cone = new Skill { Number = 24, Range = 4, SkillType = SkillType.AreaSkillAutomaticHits, AreaSkillSettings = settings };
+        var (ahead, _, _) = Monster(at: new Point(100, 108));
+        var rotation = AreaSkillTargetSelector.ConvertAngleToRotation((float)player.Position.GetAngleDegreeTo(ahead.Object.Position));
+        var bare = AreaSkillTargetSelector.GetLaneFilter(settings, player);
+        Assert.Multiple(() =>
+        {
+            Assert.That(StarSmithCombat.ConeGrowth(player, settings), Is.EqualTo((0, 0)), "nothing worn");
+            Assert.That((bare.StartWidth, bare.EndWidth, bare.Distance), Is.EqualTo((1f, 4.5f, 7f)));
+            Assert.That(bare.IsTargetWithinBounds(player, ahead.Object, rotation), Is.False, "8 tiles ahead, a cone of 7");
+        });
+
+        Wear(player, StarSmithEffectKind.Expanse, 0.3f);
+        var grown = AreaSkillTargetSelector.GetLaneFilter(settings, player);
+        var reach = StarSmithCombat.Shape(player, cone, default);
+        Assert.Multiple(() =>
+        {
+            Assert.That(StarSmithCombat.ConeGrowth(player, settings), Is.EqualTo((1, 2)), "end width 4.5 times 0.3 rounds to 1, distance 7 times 0.3 to 2");
+            Assert.That((grown.StartWidth, grown.EndWidth, grown.Distance), Is.EqualTo((1f, 5.5f, 9f)));
+            Assert.That(grown.IsTargetWithinBounds(player, ahead.Object, rotation), Is.True, "8 tiles ahead, a cone of 9");
+            Assert.That(reach, Is.EqualTo(new EnhanceTreeReach(0, 2, 0)), "a cone's radius grows as its distance: 7 times 0.3 rounds to 2");
+            Assert.That(AreaSkillTargetSelector.GetQueryCenterAndRange(player.Position, player.Position, cone, reach).Range, Is.GreaterThanOrEqualTo(9), "the query covers the grown cone");
+            Assert.That(AreaSkillTargetSelector.GetLaneFilter(settings, player), Is.SameAs(grown), "cached per growth");
         });
     }
 

@@ -21,8 +21,6 @@ public class ForceSkillAction : TargetedSkillDefaultPlugin
     protected const ushort ForceWaveSkillId = 66;
     private const ushort ForceWaveStrengSkillId = 509;
 
-    private static FrustumBasedTargetFilter? frustumFilter;
-
     /// <inheritdoc/>
     public override short Key => 60;
 
@@ -60,19 +58,19 @@ public class ForceSkillAction : TargetedSkillDefaultPlugin
             return targetedTarget.GetAsEnumerable();
         }
 
+        // A worn Star Smith Expanse grows the cone (AreaSkillTargetSelector.GetLaneFilter).
+        var filter = skill.AreaSkillSettings is { UseFrustumFilter: true } areaSkillSettings
+            ? AreaSkillTargetSelector.GetLaneFilter(areaSkillSettings, player)
+            : null;
+        var queryRange = Math.Max(skill.Range + 4, filter is null ? 0 : (int)Math.Ceiling(filter.Distance));
         var targetsInRange = player.CurrentMap is { } map
-            ? AreaSkillTargetSelector.WhereAttackableByDefault(map.GetAttackablesInRange(player.Position, skill.Range + 4), player, skill).ToList()
+            ? AreaSkillTargetSelector.WhereAttackableByDefault(map.GetAttackablesInRange(player.Position, queryRange), player, skill).ToList()
             : [];
 
-        if (skill.AreaSkillSettings is { UseFrustumFilter: true } areaSkillSettings)
+        if (filter is not null)
         {
-            if (frustumFilter is null)
-            {
-                CreateFrustumFilter(areaSkillSettings);
-            }
-
             var rotationToTarget = AreaSkillTargetSelector.ConvertAngleToRotation((float)player.Position.GetAngleDegreeTo(targetedTarget.Position));
-            targetsInRange = targetsInRange.Where(a => frustumFilter!.IsTargetWithinBounds(player, a, rotationToTarget)).ToList();
+            targetsInRange = targetsInRange.Where(a => filter.IsTargetWithinBounds(player, a, rotationToTarget)).ToList();
         }
         else
         {
@@ -85,10 +83,5 @@ public class ForceSkillAction : TargetedSkillDefaultPlugin
         }
 
         return targetsInRange;
-    }
-
-    private static void CreateFrustumFilter(AreaSkillSettings areaSkillSettings)
-    {
-        frustumFilter ??= new FrustumBasedTargetFilter(areaSkillSettings.FrustumStartWidth, areaSkillSettings.FrustumEndWidth, areaSkillSettings.FrustumDistance);
     }
 }

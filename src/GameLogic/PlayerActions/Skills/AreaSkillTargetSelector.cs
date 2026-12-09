@@ -27,7 +27,7 @@ public static class AreaSkillTargetSelector
     /// </summary>
     internal const float RotationByteScale = 255.0f;
 
-    private static readonly ConcurrentDictionary<AreaSkillSettings, FrustumBasedTargetFilter> FrustumFilters = new();
+    private static readonly ConcurrentDictionary<(AreaSkillSettings Settings, int EndWidth, int Distance), FrustumBasedTargetFilter> FrustumFilters = new();
 
     /// <summary>
     /// Determines the targets of an area skill attack.
@@ -125,9 +125,17 @@ public static class AreaSkillTargetSelector
     /// <param name="settings">The area skill settings.</param>
     /// <returns>The frustum filter.</returns>
     internal static FrustumBasedTargetFilter GetLaneFilter(AreaSkillSettings settings)
-    {
-        return FrustumFilters.GetOrAdd(settings, static s => new FrustumBasedTargetFilter(s.FrustumStartWidth, s.FrustumEndWidth, s.FrustumDistance, s.ProjectileCount > 0 ? s.ProjectileCount : 1));
-    }
+        => GetLaneFilter(settings, (0, 0));
+
+    /// <summary>
+    /// Gets the cached frustum filter for the specified settings, grown by the caster's worn Star Smith Expanse
+    /// (<see cref="StarSmithing.StarSmithCombat.ConeGrowth"/>).
+    /// </summary>
+    /// <param name="settings">The area skill settings.</param>
+    /// <param name="caster">The caster.</param>
+    /// <returns>The frustum filter.</returns>
+    internal static FrustumBasedTargetFilter GetLaneFilter(AreaSkillSettings settings, IAttacker caster)
+        => GetLaneFilter(settings, StarSmithing.StarSmithCombat.ConeGrowth(caster, settings));
 
     /// <summary>
     /// Determines the center and radius of the area query for the specified skill.
@@ -151,7 +159,7 @@ public static class AreaSkillTargetSelector
             : skill.Range + reach.Range + reach.Radius;
         if (skill.AreaSkillSettings is { UseFrustumFilter: true } frustumSettings)
         {
-            return (casterPosition, Math.Max(range, (int)Math.Ceiling(frustumSettings.FrustumDistance)));
+            return (casterPosition, Math.Max(range, (int)Math.Ceiling(frustumSettings.FrustumDistance) + reach.Radius));
         }
 
         if (skill.AreaSkillSettings is { UseTargetAreaFilter: true } or { EffectRange: > 0 })
@@ -206,7 +214,7 @@ public static class AreaSkillTargetSelector
 
         if (skill.AreaSkillSettings is { UseFrustumFilter: true } areaSkillSettings)
         {
-            var filter = GetLaneFilter(areaSkillSettings);
+            var filter = GetLaneFilter(areaSkillSettings, player);
             targetsInRange = targetsInRange.Where(a => filter.IsTargetWithinBounds(player, a, rotation));
         }
 
@@ -216,5 +224,14 @@ public static class AreaSkillTargetSelector
         }
 
         return targetsInRange;
+    }
+
+    private static FrustumBasedTargetFilter GetLaneFilter(AreaSkillSettings settings, (int EndWidth, int Distance) growth)
+    {
+        return FrustumFilters.GetOrAdd((settings, growth.EndWidth, growth.Distance), static k => new FrustumBasedTargetFilter(
+            k.Settings.FrustumStartWidth,
+            k.Settings.FrustumEndWidth + k.EndWidth,
+            k.Settings.FrustumDistance + k.Distance,
+            k.Settings.ProjectileCount > 0 ? k.Settings.ProjectileCount : 1));
     }
 }
