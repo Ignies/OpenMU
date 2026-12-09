@@ -173,7 +173,7 @@ public class StarSmithEffectsTest
     }
 
     /// <summary>
-    /// The effect constellations of PR 7b-1, 7b-2 and 7b-3 are default recipes 200 + their catalogue number, with the catalogue's
+    /// The effect constellations of PR 7b-1, 7b-2, 7b-3 and 7c are default recipes 200 + their catalogue number, with the catalogue's
     /// shape, its Virulent value, no look, no outcome table and the default extension; with the boost and looks
     /// recipes they pass the validator, so no two shapes can match one drawing.
     /// </summary>
@@ -183,12 +183,12 @@ public class StarSmithEffectsTest
         var effects = StarSmithingConfiguration.DefaultRecipes().Where(r => r.Effect is not null).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(effects.Select(r => (int)r.Number), Is.EqualTo(new[] { 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321 }));
+            Assert.That(effects.Select(r => (int)r.Number), Is.EqualTo(new[] { 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321 }));
             Assert.That(effects.All(r => r.Number == 200 + (int)r.Effect!.Kind), Is.True);
             Assert.That(effects.All(r => r.Effect!.Value == StarSmithEffects.Definition(r.Effect.Kind).Value), Is.True);
             Assert.That(effects.All(r => r is { Look: StarSmithLook.None, Outcomes.Count: 0, HintKind: StarSmithHintKind.None, Targets: StarSmithingConfiguration.AnyItem }), Is.True);
             Assert.That(effects.All(r => r.Experience == 10 * r.Geometry!.Placements && r.Geometry.Extension is { Length: 0.5 }), Is.True);
-            var strength = effects[0].Geometry!;
+            var strength = effects.Single(r => r.Number == 228).Geometry!;
             Assert.That((strength.Nodes, strength.Closed, strength.Turns, strength.Lengths), Is.EqualTo((5, false, new List<double> { -90, 30, -150 }, new List<double> { 1, 2, 1.5, 1 })));
             var smithsEye = effects.Single(r => r.Number == 315).Geometry!;
             Assert.That((smithsEye.Turns, smithsEye.Lengths), Is.EqualTo((new List<double> { -120, 90, 30, 90, -30 }, new List<double> { 1, 1, 0.5, 1, 1.5, 1 })));
@@ -235,7 +235,7 @@ public class StarSmithEffectsTest
         var strength = json["recipes"]!.AsArray().Single(r => (int)r!["number"]! == 228)!;
         Assert.That(strength["effect"]!.ToJsonString(), Is.EqualTo("""{"kind":"strength","value":6}"""));
         Assert.That(json["recipes"]!.AsArray().Single(r => (int)r!["number"]! == 101)!["effect"], Is.Null);
-        Assert.That(json["effectSwitches"]!.ToJsonString(), Is.EqualTo("""{"stats":true,"offence":true,"defence":true,"skills":true,"movement":true,"fortune":false,"triggers":false,"control":false,"summoning":false,"cosmetic":true,"controlPvp":false}"""));
+        Assert.That(json["effectSwitches"]!.ToJsonString(), Is.EqualTo("""{"stats":true,"offence":true,"defence":true,"skills":true,"movement":true,"fortune":false,"triggers":false,"control":false,"summoning":false,"cosmetic":true,"freedom":false,"binding":true,"controlPvp":false}"""));
 
         var read = StarSmithConfigJson.Read(json.ToJsonString());
         Assert.That(read.Errors, Is.Empty);

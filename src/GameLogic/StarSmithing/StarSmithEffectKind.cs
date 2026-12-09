@@ -13,6 +13,21 @@ public enum StarSmithEffectKind : byte
     /// <summary>No effect.</summary>
     None = 0,
 
+    /// <summary>Lifts the class lock (PR 7c): sealed at Lustre or better, every class may equip the item.</summary>
+    Freedom = 23,
+
+    /// <summary>The item's strength and agility requirements -x% (PR 7c).</summary>
+    Lightness = 24,
+
+    /// <summary>The item loses durability x% slower (PR 7c).</summary>
+    Endurance = 25,
+
+    /// <summary>The item never drops on death (PR 7c).</summary>
+    Steadfast = 26,
+
+    /// <summary>Shares x% of the wearer's boosts with the party member nearest (PR 7c).</summary>
+    Kinship = 27,
+
     /// <summary>Strength +x%.</summary>
     Strength = 28,
 

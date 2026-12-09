@@ -1596,7 +1596,7 @@ public readonly ref struct ItemCustomizationEntryRef
     }
 
     /// <summary>
-    /// Gets or sets 1 look, 2 name, 4 lore waiting (ask ItemCustomizationDetailRequest), 8 aura, 16 particles, 32 boosts waiting (ask ItemCustomizationDetailRequest as for the lore).
+    /// Gets or sets 1 look, 2 name, 4 lore waiting (ask ItemCustomizationDetailRequest), 8 aura, 16 particles, 32 boosts waiting (ask ItemCustomizationDetailRequest as for the lore), 64 constellation layers waiting (the same), 128 freed and Freedom in effect on this world (every class may equip it here).
     /// </summary>
     public byte Flags
     {
@@ -5118,7 +5118,7 @@ public readonly ref struct ItemCustomizationDetailRef
     /// <summary>
     /// Gets the initial length of this data packet. When the size is dynamic, this value may be bigger than actually needed.
     /// </summary>
-    public static int Length => 640;
+    public static int Length => 641;
 
     /// <summary>
     /// Gets the header of this packet.
@@ -5218,6 +5218,15 @@ public readonly ref struct ItemCustomizationDetailRef
     public Span<byte> Effects
     {
         get => this._data.Slice(600, 40);
+    }
+
+    /// <summary>
+    /// Gets or sets star Smithing PR 7c: 1 the item is freed (its record), 2 Freedom is in effect on this world, so every class may equip it here; 0 not freed.
+    /// </summary>
+    public byte Freedom
+    {
+        get => this._data[640];
+        set => this._data[640] = value;
     }
 
     /// <summary>

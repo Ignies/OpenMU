@@ -133,7 +133,7 @@ public class StarSmithSystemsTest
         Assert.Multiple(() =>
         {
             Assert.That(defaults.Where(r => r.Effect is not null).Select(r => (int)r.Number), Is.SupersetOf(numbers));
-            Assert.That(defaults, Has.Count.EqualTo(127));
+            Assert.That(defaults, Has.Count.EqualTo(132));
             Assert.That(StarSmithConfigValidator.MaximumRecipes, Is.EqualTo(160));
             var reach = defaults.Single(r => r.Number == 269);
             Assert.That((reach.Name, reach.Effect!.Kind, reach.Effect.Value), Is.EqualTo(("Reach", StarSmithEffectKind.Reach, 2.0)));

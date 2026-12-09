@@ -339,6 +339,16 @@ public interface IPlayerContext : IContext
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the freed items (Star Smithing PR 7c), newest first, with the inventory or vault that holds each.
+    /// </summary>
+    /// <param name="maximum">The most to return.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The freed items.</returns>
+    ValueTask<IReadOnlyList<FreedItem>> GetFreedItemsAsync(
+        int maximum,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets the count of the recent kills of a gens member by another gens member.
     /// </summary>
     /// <param name="killerId">The persistent identifier of the killing character.</param>

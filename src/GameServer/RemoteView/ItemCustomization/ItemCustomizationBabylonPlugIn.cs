@@ -30,6 +30,12 @@ public class ItemCustomizationBabylonPlugIn : IItemCustomizationViewPlugIn
     /// <summary>The EE 34 flag of an item with constellation layers (PR 7a), which EE 36 carries.</summary>
     private const byte LayersWaiting = 64;
 
+    /// <summary>The EE 34 flag of an item freed with Freedom in effect on this world (PR 7c): every class may equip it here.</summary>
+    private const byte FreedHere = 128;
+
+    /// <summary>The Freedom flag of Freedom in effect (EE 36 byte 640).</summary>
+    private const byte FreedomInEffect = 2;
+
     /// <summary>The bytes of one boost in EE 36: the stat and its value times 100.</summary>
     private const int BoostBytes = 5;
 
@@ -90,6 +96,7 @@ public class ItemCustomizationBabylonPlugIn : IItemCustomizationViewPlugIn
                 Version = (uint)entry.Customization.Version,
                 SmithLevel = (ushort)Math.Max((short)0, entry.Customization.SmithLevel),
                 BoostCount = (byte)boosts.Count,
+                Freedom = entry.Freedom,
             };
             ItemCustomizationText.WriteLore(entry.Customization.Lore, packet.Lore);
             for (var i = 0; i < boosts.Count; i++)
@@ -167,6 +174,6 @@ public class ItemCustomizationBabylonPlugIn : IItemCustomizationViewPlugIn
         entry.Rarity = c.Rarity;
         var hasLook = ItemLookBytes.TryWrite(c.Look, entry.Look);
         ItemCustomizationText.WriteName(c.Name, entry.Name);
-        entry.Flags = (byte)(ItemCustomizationText.Flags(hasLook, c.Name, c.Lore) | (string.IsNullOrEmpty(c.Boosts) ? 0 : BoostsWaiting) | (string.IsNullOrEmpty(c.Layers) ? 0 : LayersWaiting));
+        entry.Flags = (byte)(ItemCustomizationText.Flags(hasLook, c.Name, c.Lore) | (string.IsNullOrEmpty(c.Boosts) ? 0 : BoostsWaiting) | (string.IsNullOrEmpty(c.Layers) ? 0 : LayersWaiting) | ((data.Freedom & FreedomInEffect) != 0 ? FreedHere : 0));
     }
 }

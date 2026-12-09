@@ -136,11 +136,12 @@ public sealed class StarSmithingOperationsTests
         Assert.That(status, Is.EqualTo(200), body.ToJsonString());
         var result = body["result"]!;
         var recipes = result["config"]!["recipes"]!.AsArray();
-        Assert.That(recipes, Has.Count.EqualTo(58));
-        Assert.That(recipes[33]!["effect"]!.ToJsonString(), Is.EqualTo("""{"kind":"strength","value":6}"""), "PR 7b-1");
+        Assert.That(recipes, Has.Count.EqualTo(StarSmithingConfiguration.DefaultRecipes().Count));
+        Assert.That(recipes.Single(r => r!["number"]!.GetValue<int>() == 228)!["effect"]!.ToJsonString(), Is.EqualTo("""{"kind":"strength","value":6}"""), "PR 7b-1");
         Assert.That(result["config"]!["effectSwitches"]!["control"]!.GetValue<bool>(), Is.False);
+        Assert.That((result["config"]!["effectSwitches"]!["freedom"]!.GetValue<bool>(), result["config"]!["effectSwitches"]!["binding"]!.GetValue<bool>()), Is.EqualTo((false, true)), "PR 7c");
         Assert.That(result["effects"]!.AsArray().Select(e => e!["kind"]!.GetValue<string>()), Has.Member("smithsEye"));
-        Assert.That(result["effects"]![0]!.ToJsonString(), Is.EqualTo("""{"kind":"strength","byte":28,"category":"stats","unit":"percent","value":6,"ceiling":18,"pvp":"self"}"""));
+        Assert.That(result["effects"]!.AsArray().Single(e => e!["kind"]!.GetValue<string>() == "strength")!.ToJsonString(), Is.EqualTo("""{"kind":"strength","byte":28,"category":"stats","unit":"percent","value":6,"ceiling":18,"pvp":"self"}"""));
         Assert.That(recipes[11]!["look"]!.GetValue<string>(), Is.EqualTo("fire"));
         Assert.That(recipes[11]!["geometry"]!["turns"]!.AsArray().Select(t => t!.GetValue<double>()), Is.EqualTo(new[] { 120.0, 120.0 }));
         Assert.That(recipes[11]!["geometry"]!["extension"]!["turn"]!.GetValue<double>(), Is.EqualTo(-90));
@@ -209,6 +210,48 @@ public sealed class StarSmithingOperationsTests
 
         Assert.That((await this.CallAsync("smithing.setConfig", new JsonObject { ["config"] = "not json", ["apply"] = false }).ConfigureAwait(false)).Status, Is.EqualTo(400));
         Assert.That((await this.CallAsync("smithing.setConfig", new JsonObject { ["config"] = new JsonObject { ["recipes"] = new JsonArray(Recipe(1)) }.ToJsonString(), ["apply"] = false }, "Viewer").ConfigureAwait(false)).Status, Is.EqualTo(403));
+    }
+
+    /// <summary>
+    /// The freed items (PR 7c) list with their records; a revoke, previewed then applied and audited, clears the flag and
+    /// raises the version; a record that is not freed is refused, a Viewer may not revoke.
+    /// </summary>
+    /// <returns>The task.</returns>
+    [Test]
+    public async Task ListsAndRevokesFreedItemsAsync()
+    {
+        Guid freed;
+        Guid plain;
+        using (var context = this._persistence.CreateNewContext())
+        {
+            var one = context.CreateNew<DataModel.Entities.ItemCustomization>();
+            one.ItemId = Guid.NewGuid();
+            one.Freed = true;
+            one.FreedAt = new DateTime(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
+            one.Version = 3;
+            var two = context.CreateNew<DataModel.Entities.ItemCustomization>();
+            two.ItemId = Guid.NewGuid();
+            two.Version = 1;
+            await context.SaveChangesAsync().ConfigureAwait(false);
+            (freed, plain) = (one.Id, two.Id);
+        }
+
+        var (status, body) = await this.CallAsync("smithing.freed", new JsonObject(), "Viewer").ConfigureAwait(false);
+        Assert.That(status, Is.EqualTo(200), body.ToJsonString());
+        var items = body["result"]!["items"]!.AsArray();
+        Assert.That(items.Select(i => i!["customizationId"]!.GetValue<string>()), Is.EqualTo(new[] { freed.ToString() }));
+        Assert.That((items[0]!["version"]!.GetValue<int>(), body["result"]!["freedomOn"]!.GetValue<bool>()), Is.EqualTo((3, false)));
+
+        Assert.That((await this.CallAsync("smithing.revokeFreedom", new JsonObject { ["customizationId"] = freed.ToString(), ["reason"] = "Duped.", ["apply"] = false }, "Viewer").ConfigureAwait(false)).Status, Is.EqualTo(403));
+        Assert.That((await this.CallAsync("smithing.revokeFreedom", new JsonObject { ["customizationId"] = plain.ToString(), ["reason"] = "Duped.", ["apply"] = false }).ConfigureAwait(false)).Status, Is.EqualTo(400));
+        await this.PreviewAndApplyAsync("smithing.revokeFreedom", new JsonObject { ["customizationId"] = freed.ToString(), ["reason"] = "Duped." }).ConfigureAwait(false);
+
+        using var check = this._persistence.CreateNewContext();
+        var record = await check.GetByIdAsync<DataModel.Entities.ItemCustomization>(freed).ConfigureAwait(false);
+        Assert.That((record!.Freed, record.FreedAt, record.Version), Is.EqualTo((false, (DateTime?)null, 4)));
+        Assert.That((await this._audit.ReadAsync(0, 10).ConfigureAwait(false)).Items.Single().Operation, Is.EqualTo("smithing_revoke_freedom"));
+        var (_, after) = await this.CallAsync("smithing.freed", new JsonObject(), "Viewer").ConfigureAwait(false);
+        Assert.That(after["result"]!["items"]!.AsArray(), Is.Empty);
     }
 
     private static JsonObject Recipe(int number) => new()

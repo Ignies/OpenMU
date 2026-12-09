@@ -9,6 +9,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Entities;
+using MUnique.OpenMU.GameLogic.ItemCustomization;
 using MUnique.OpenMU.GameLogic.StarSmithing;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.Persistence.AdminAuth;
@@ -20,6 +22,12 @@ using MUnique.OpenMU.PlugIns;
 /// </summary>
 public sealed class StarSmithingOperations(IPersistenceContextProvider persistence, IDataSource<GameConfiguration> configurations, AdminOperationExecutor executor, AdminChangeConfirmation confirmations, AdminWriteSettings settings)
 {
+    /// <summary>The most freed items listed.</summary>
+    public const int MaximumFreed = 500;
+
+    /// <summary>The longest revoke reason.</summary>
+    public const int MaximumReasonLength = 200;
+
     /// <summary>Reads the dyes: group, number, the item's name, colours as <c>#rrggbb</c>, strength cap and flags.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The dyes.</returns>
@@ -217,6 +225,107 @@ public sealed class StarSmithingOperations(IPersistenceContextProvider persisten
                 plugin.CustomConfiguration = json;
                 await AdminChangeExecution.SaveAsync(context, cancellationToken).ConfigureAwait(false);
                 await configurations.InvalidateAsync().ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Lists the freed items (Star Smithing PR 7c, Freedom), newest first, at most <see cref="MaximumFreed"/>: the
+    /// record, the item and who holds it, and whether Freedom is on.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><c>{freedomOn, items: [{customizationId, itemId, group, number, itemName, level, name, owner: {kind, name}, freedAt, version}]}</c>.</returns>
+    [AdminOperation(AdminRole.Viewer)]
+    [NotExposedToAgents("Freed items are managed on the website (Admin > Star Smithing > Freed items).")]
+    public async ValueTask<JsonObject> FreedAsync(CancellationToken cancellationToken)
+    {
+        var config = await configurations.GetOwnerAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        var plugin = config.PlugInConfigurations.SingleOrDefault(p => p.TypeId == typeof(StarSmithingFeaturePlugIn).GUID);
+        using var context = persistence.CreateNewPlayerContext(config);
+        var freed = await context.GetFreedItemsAsync(MaximumFreed, cancellationToken).ConfigureAwait(false);
+        return new JsonObject
+        {
+            ["freedomOn"] = (plugin is null ? null : Read(plugin))?.EffectSwitches?.Freedom ?? false,
+            ["items"] = new JsonArray(freed.Select(f =>
+            {
+                var definition = f.DefinitionId is { } definitionId ? config.Items.FirstOrDefault(i => i.GetId() == definitionId) : null;
+                return (JsonNode)new JsonObject
+                {
+                    ["customizationId"] = f.Customization.Id.ToString(),
+                    ["itemId"] = f.Customization.ItemId.ToString(),
+                    ["group"] = definition is null ? null : (int)definition.Group,
+                    ["number"] = definition is null ? null : (int)definition.Number,
+                    ["itemName"] = definition?.Name.ValueInNeutralLanguage,
+                    ["level"] = f.Level is { } level ? (int)level : null,
+                    ["name"] = f.Customization.Name,
+                    ["owner"] = new JsonObject
+                    {
+                        ["kind"] = f.Character is not null ? "character" : f.Account is not null ? "vault" : "none",
+                        ["name"] = f.Character ?? f.Account,
+                    },
+                    ["freedAt"] = f.Customization.FreedAt?.ToString("O", CultureInfo.InvariantCulture),
+                    ["version"] = f.Customization.Version,
+                };
+            }).ToArray()),
+        };
+    }
+
+    /// <summary>
+    /// Revokes the Freedom of an item, with a reason: the class lock holds again from its next equip; the item keeps
+    /// everything else. Previewed and audited.
+    /// </summary>
+    /// <param name="customizationId">The record's id.</param>
+    /// <param name="reason">Why, for the audit.</param>
+    /// <param name="apply">Whether to apply the confirmed preview.</param>
+    /// <param name="confirmationToken">The preview token.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The preview or applied result.</returns>
+    [AdminOperation(AdminRole.Operator, ReadOnly = false)]
+    [NotExposedToAgents("Freed items are managed on the website (Admin > Star Smithing > Freed items).")]
+    public async ValueTask<JsonObject> RevokeFreedomAsync(Guid customizationId, string reason, bool apply, string? confirmationToken, CancellationToken cancellationToken)
+    {
+        var actor = await AdminChangeExecution.RequireAsync(executor, settings, AdminRoles.Operator, cancellationToken).ConfigureAwait(false);
+        reason = (reason ?? string.Empty).Trim();
+        if (reason.Length == 0 || reason.Length > MaximumReasonLength)
+        {
+            throw new AdminOperationException($"A revoke needs a reason of 1 to {MaximumReasonLength} characters.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        using var gate = apply ? await confirmations.Gate.LockAsync(cancellationToken).ConfigureAwait(false) : null;
+        using var context = persistence.CreateNewContext();
+        var record = await context.GetByIdAsync<ItemCustomization>(customizationId, cancellationToken).ConfigureAwait(false)
+            ?? throw new AdminOperationException("No such customised item.", AdminOperationErrorKind.InvalidInput);
+        if (!record.Freed)
+        {
+            throw new AdminOperationException("That item is not freed.", AdminOperationErrorKind.InvalidInput);
+        }
+
+        var change = new JsonObject
+        {
+            ["kind"] = "revokeFreedom",
+            ["itemId"] = record.ItemId.ToString(),
+            ["freedAt"] = record.FreedAt?.ToString("O", CultureInfo.InvariantCulture),
+            ["version"] = record.Version,
+            ["reason"] = reason,
+        };
+        return await AdminChangeExecution.RunAsync(
+            executor,
+            confirmations,
+            actor,
+            AdminRoles.Operator,
+            "smithing_revoke_freedom",
+            new { customizationId, reason, record.Version },
+            change,
+            apply,
+            confirmationToken,
+            async () =>
+            {
+                record.Freed = false;
+                record.FreedAt = null;
+                record.Version++;
+                record.UpdatedAt = DateTime.UtcNow;
+                await AdminChangeExecution.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+                ItemCustomizationCache.Forget(record.ItemId);
             },
             cancellationToken).ConfigureAwait(false);
     }

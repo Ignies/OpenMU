@@ -1475,6 +1475,7 @@ updates did; a number the operator took keeps the operator's recipe. The switche
 
 Code: `StarSmithFreedom` (the threshold, the flag, the equip rule), `StarSmithBinding` (Lightness, Endurance,
 Steadfast), `StarSmithKinship`, `StarSmithEffects`, `StarSmithEffectSwitches` (`Freedom`, `Binding`),
-`StarSmithingOperations` (`FreedAsync`, `RevokeFreedomAsync`); the update `AddStarSmithFreedomUpdatePlugIn`. Tests:
-`StarSmithFreedomTest`, `StarSmithBindingTest`, `ItemCustomizationViewTest`, `StarSmithRecipesDataTest`,
+`StarSmithingOperations` (`FreedAsync`, `RevokeFreedomAsync`), `IPlayerContext.GetFreedItemsAsync`,
+`StarSmithingFeaturePlugIn.KnowAsync`; the update `AddStarSmithFreedomUpdatePlugIn`. Tests: `StarSmithFreedomTest` (Freedom and
+the binding kinds), `StarSmithFreedomContractTest`, `ItemCustomizationViewTest`, `StarSmithRecipesDataTest`,
 `StarSmithingOperationsTests`, `CompiledModelTests`.

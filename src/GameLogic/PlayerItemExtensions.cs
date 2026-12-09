@@ -8,6 +8,7 @@ using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Classes;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Progression;
+using MUnique.OpenMU.GameLogic.StarSmithing;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.Persistence;
 
@@ -27,6 +28,9 @@ public static class PlayerItemExtensions
         item.ThrowNotInitializedProperty(item.Definition is null, nameof(item.Definition));
 
         var progressionLevel = player.GetItemRequirementLevel();
+
+        // Lightness (Star Smithing PR 7c) lowers the item's own strength and agility requirements.
+        var lightness = StarSmithBinding.Share(player.GameContext, item, StarSmithEffectKind.Lightness);
         foreach (var requirement in item.GetRequirements(player.GameContext.Configuration))
         {
             if (requirement.Attr == Stats.Level && requirement.Value > ProgressionMapping.Season21LevelCap)
@@ -42,13 +46,17 @@ public static class PlayerItemExtensions
             }
 
             var value = requirement.Attr == Stats.Level && progressionLevel is { } level ? level : player.Attributes![requirement.Attr];
-            if (value < requirement.Value)
+            var required = requirement.Attr == Stats.TotalStrength || requirement.Attr == Stats.TotalAgility
+                ? StarSmithBinding.Lightened(requirement.Value, lightness)
+                : requirement.Value;
+            if (value < required)
             {
                 return false;
             }
         }
 
-        return item.Definition.QualifiedCharacters.Contains(player.SelectedCharacter!.CharacterClass!);
+        // A freed item (Star Smithing PR 7c, Freedom) may be worn by every class where Freedom is in effect.
+        return StarSmithFreedom.MayWear(player, item);
     }
 
     /// <summary>

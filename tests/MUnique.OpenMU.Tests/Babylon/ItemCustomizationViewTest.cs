@@ -107,8 +107,8 @@ public class ItemCustomizationViewTest
         await new ItemCustomizationBabylonPlugIn(player).SendDetailAsync(new ItemCustomizationEntryData(ItemCustomizationStorage.Inventory, 0x0200, 12, smithed)).ConfigureAwait(false);
 
         var bytes = output.ToArray();
-        Assert.That(bytes, Has.Length.EqualTo(640));
-        Assert.That(bytes.Take(3), Is.EqualTo(new byte[] { 0xC2, 0x02, 0x80 }));
+        Assert.That(bytes, Has.Length.EqualTo(641));
+        Assert.That(bytes.Take(3), Is.EqualTo(new byte[] { 0xC2, 0x02, 0x81 }));
         Assert.That(bytes.Skip(433).Take(18).ToArray(), Is.EqualTo(new byte[] { 40, 0, 2, 0, 0x71, 0x02, 0, 0, 2, 0x30, 0x75, 0, 0, 0, 0, 0, 0, 0 }));
 
         var (other, list) = CastleSiegeRemoteViewTestHelper.CreatePlayer(GameServer.BabylonClient.Version);
@@ -130,7 +130,7 @@ public class ItemCustomizationViewTest
         var bytes = output.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.That(bytes, Has.Length.EqualTo(640));
+            Assert.That(bytes, Has.Length.EqualTo(641));
             Assert.That(bytes[451], Is.EqualTo(2));
             Assert.That(bytes[452..470], Is.EqualTo(new byte[] { 101, 0, 5, 1, 3, 1, 0, 2, 0, 0x2C, 1, 4, 0, 5, 0, 0x58, 2, 0 }));
             Assert.That(bytes[489..495], Is.EqualTo(new byte[] { 113, 0, 1, 13, 4, 10 }));
@@ -160,7 +160,7 @@ public class ItemCustomizationViewTest
         var bytes = output.ToArray();
         Assert.Multiple(() =>
         {
-            Assert.That(bytes, Has.Length.EqualTo(640));
+            Assert.That(bytes, Has.Length.EqualTo(641));
             Assert.That(bytes[600..610], Is.All.EqualTo(0), "a looks layer has no effect");
             Assert.That(bytes[610..620], Is.EqualTo(new byte[] { 44, 1, 0xD0, 0x02, 0, 0, 0x68, 0x01, 0, 0 }));
             Assert.That(bytes[620..], Is.All.EqualTo(0));

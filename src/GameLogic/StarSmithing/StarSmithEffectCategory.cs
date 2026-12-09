@@ -39,6 +39,12 @@ public enum StarSmithEffectCategory : byte
 
     /// <summary>Cosmetics: looks only (PR 7b-3).</summary>
     Cosmetic,
+
+    /// <summary>Freedom: the class unlock (PR 7c), off by default; off, the constellation does not exist.</summary>
+    Freedom,
+
+    /// <summary>Binding: the rules of the item itself (PR 7c).</summary>
+    Binding,
 }
 
 /// <summary>

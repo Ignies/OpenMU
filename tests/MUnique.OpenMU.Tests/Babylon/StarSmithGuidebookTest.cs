@@ -261,7 +261,7 @@ public class StarSmithGuidebookTest
 
         Assert.That(IsFound(entries[0], 2, 1, "Twin Fangs"), Is.True);
         var sealedRows = entries.Skip(1).ToList();
-        var others = recipes.Where(r => r.Number != 2).ToList();
+        var others = recipes.Where(r => r.Number != 2 && r.Effect?.Kind != StarSmithEffectKind.Freedom).ToList();
         Assert.Multiple(() =>
         {
             Assert.That(sealedRows.Select(e => e.Text), Is.EqualTo(others.Select(r => r.HintKind == StarSmithHintKind.Riddle ? r.Hint : string.Empty)));
@@ -301,7 +301,7 @@ public class StarSmithGuidebookTest
         await plugIn.StartForgeAsync(player, TargetSlot, [14], []).ConfigureAwait(false);
         view.Verify(v => v.SendForgeAttemptAsync(It.Is<StarSmithForgeAttemptMessage>(m => m.Result == StarSmithResultCode.Done && m.Strikes == 4)), Times.Once);
         var names = player.StarSmithForge!.Forge.Constellations.Select(r => r.Number).Order().ToList();
-        Assert.That(names, Is.EqualTo(new short[] { 1, 2, 3, 4, 5 }.Concat(Enumerable.Range(101, 22).Select(n => (short)n)).Concat(StarSmithingConfiguration.DefaultRecipes().Where(r => r.Effect is not null).Select(r => r.Number))));
+        Assert.That(names, Is.EqualTo(new short[] { 1, 2, 3, 4, 5 }.Concat(Enumerable.Range(101, 22).Select(n => (short)n)).Concat(StarSmithingConfiguration.DefaultRecipes().Where(r => r.Effect is not null && r.Effect.Kind != StarSmithEffectKind.Freedom).Select(r => r.Number))), "Freedom does not exist while its switch is off");
     }
 
     private static bool IsFound(StarSmithGuidebookEntry entry, short recipe, int made, string name)

@@ -20,6 +20,11 @@ public static class StarSmithEffects
 
     private static readonly Dictionary<StarSmithEffectKind, StarSmithEffectDefinition> ByKind = new StarSmithEffectDefinition[]
     {
+        new(StarSmithEffectKind.Freedom, StarSmithEffectCategory.Freedom, true, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Lightness, StarSmithEffectCategory.Binding, false, 30, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Endurance, StarSmithEffectCategory.Binding, false, 60, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Steadfast, StarSmithEffectCategory.Binding, true, 1, StarSmithEffectPvp.Self),
+        new(StarSmithEffectKind.Kinship, StarSmithEffectCategory.Binding, false, 25, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.Strength, StarSmithEffectCategory.Stats, false, 6, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.Agility, StarSmithEffectCategory.Stats, false, 6, StarSmithEffectPvp.Self),
         new(StarSmithEffectKind.Vitality, StarSmithEffectCategory.Stats, false, 6, StarSmithEffectPvp.Self),
@@ -257,6 +262,7 @@ public static class StarSmithEffects
             StarSmithEffectKind.MirrorImage, StarSmithEffectKind.WolfSpirit, StarSmithEffectKind.EmberImp, StarSmithEffectKind.StoneGuardian,
             StarSmithEffectKind.Wisp, StarSmithEffectKind.Raven, StarSmithEffectKind.Swarm, StarSmithEffectKind.Wraith,
             StarSmithEffectKind.PhantomSteed, StarSmithEffectKind.Skystep, StarSmithEffectKind.Homeward, StarSmithEffectKind.Trailblazer,
+            StarSmithEffectKind.Kinship,
         ];
         var worn = new AttributeDefinition?[byte.MaxValue + 1, 2];
         foreach (var kind in kinds)

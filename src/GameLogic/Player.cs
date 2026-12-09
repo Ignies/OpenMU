@@ -1396,6 +1396,8 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     /// <param name="decrement">The decrement.</param>
     public async ValueTask DecreaseItemDurabilityAsync(Item item, double decrement)
     {
+        // Endurance (Star Smithing PR 7c) slows the item's own wear.
+        decrement = StarSmithing.StarSmithBinding.Worn(decrement, StarSmithing.StarSmithBinding.Share(this.GameContext, item, StarSmithing.StarSmithEffectKind.Endurance));
         var previousFactor = item.GetCurrentDurabilityFactor();
         if (item.DecreaseDurability(decrement))
         {

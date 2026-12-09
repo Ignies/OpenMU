@@ -27,7 +27,7 @@ public class StarSmithConstellationPacketsTest
             Assert.That(StarSmithForgeAttemptRef.Length, Is.EqualTo(179));
             Assert.That(StarSmithForgeNodeResultRef.Length, Is.EqualTo(107));
             Assert.That(StarSmithForgeResultRef.Length, Is.EqualTo(41));
-            Assert.That(ItemCustomizationDetailRef.Length, Is.EqualTo(640), "PR 7b-1: the layers' effects at 600");
+            Assert.That(ItemCustomizationDetailRef.Length, Is.EqualTo(641), "PR 7b-1: the layers' effects at 600; PR 7c: the Freedom flags at 640");
         });
     }
 }

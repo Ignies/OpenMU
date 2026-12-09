@@ -699,11 +699,12 @@ public static class ConnectionExtensions
     /// <param name="layerCount">The item's constellation layers, 0 to 4 (Star Smithing PR 7a).</param>
     /// <param name="layers">4 layers of 37 bytes: number (u16 little endian), tier (0 Faint to 5 Chroma), look, hull point count (3 to 8), 8 points (x, y u16 little endian each, 0 to 65535 in the item's box); unused zero.</param>
     /// <param name="effects">The layers' effects (Star Smithing PR 7b-1), 4 x 10 bytes in the order of the layers: kind (0 none), flags (1 in effect), the value against monsters and against players (times 100, 32-bit little endian each); unused zero.</param>
+    /// <param name="freedom">Star Smithing PR 7c: 1 the item is freed (its record), 2 Freedom is in effect on this world, so every class may equip it here; 0 not freed.</param>
     /// <remarks>
     /// Is sent by the server when: The answer to ItemCustomizationDetailRequest.
     /// Causes reaction on client side: The client shows the item's lore, and a smithed item's boosts and smith level, in its tooltip.
     /// </remarks>
-    public static async ValueTask SendItemCustomizationDetailAsync(this IConnection? connection, byte @storage, ushort @objectId, byte @slot, uint @version, Memory<byte> @lore, ushort @smithLevel, byte @boostCount, Memory<byte> @boosts, byte @layerCount, Memory<byte> @layers, Memory<byte> @effects)
+    public static async ValueTask SendItemCustomizationDetailAsync(this IConnection? connection, byte @storage, ushort @objectId, byte @slot, uint @version, Memory<byte> @lore, ushort @smithLevel, byte @boostCount, Memory<byte> @boosts, byte @layerCount, Memory<byte> @layers, Memory<byte> @effects, byte @freedom)
     {
         if (connection is null)
         {
@@ -725,6 +726,7 @@ public static class ConnectionExtensions
             packet.LayerCount = @layerCount;
             @layers.Span.CopyTo(packet.Layers);
             @effects.Span.CopyTo(packet.Effects);
+            packet.Freedom = @freedom;
 
             return packet.Header.Length;
         }
