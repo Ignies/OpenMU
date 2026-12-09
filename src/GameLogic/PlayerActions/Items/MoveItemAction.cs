@@ -338,6 +338,8 @@ public class MoveItemAction
                 return Movement.None;
             }
 
+            // A freed or lightened item (Star Smithing PR 7c) from a vault or a trade: its record is read once first.
+            await StarSmithing.StarSmithingFeaturePlugIn.KnowAsync(player, item).ConfigureAwait(false);
             if (itemDefinition.ItemSlot.ItemSlots.Contains(toSlot) &&
                 player.CompliesRequirements(item))
             {

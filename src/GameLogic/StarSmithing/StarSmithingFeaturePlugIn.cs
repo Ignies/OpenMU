@@ -82,6 +82,33 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
     public static StarSmithingFeaturePlugIn? Get(IGameContext gameContext) => gameContext.FeaturePlugIns.GetPlugIn<StarSmithingFeaturePlugIn>();
 
     /// <summary>
+    /// Reads an item's record into the books once before its first equip check, when it came from a place the map entry
+    /// did not read (a vault, a trade): its Freedom flag, layers and boosts (Readme.md "PR 7c contract").
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The task.</returns>
+    public static async ValueTask KnowAsync(Player player, Item item)
+    {
+        if (Get(player.GameContext) is null
+            || item is not MUnique.OpenMU.Persistence.IIdentifiable { Id: var id }
+            || id == Guid.Empty
+            || StarSmithFreedom.IsKnown(id))
+        {
+            return;
+        }
+
+        var record = (await player.PersistenceContext.GetItemCustomizationsAsync([id]).ConfigureAwait(false)).FirstOrDefault();
+        if (record is not null)
+        {
+            StarSmithBoostBook.Set(id, StarSmithBoosts.Parse(record.Boosts));
+            StarSmithLayerBook.Set(id, StarSmithLayers.Parse(record.Layers));
+        }
+
+        StarSmithFreedom.Set(id, record?.Freed ?? false);
+    }
+
+    /// <summary>
     /// Takes a client's answer to the beat ping (EE F4): a sample when it carries the token of the ping out.
     /// </summary>
     /// <param name="player">The smith.</param>
@@ -113,6 +140,9 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
             return cached.Table;
         }
     }
+
+    /// <summary>Gets the recipes that exist on this world: without Freedom while its switch is off (PR 7c).</summary>
+    internal IReadOnlyList<StarSmithRecipe> Recipes => StarSmithFreedom.Existing(this.Settings.Recipes, this.Settings.EffectSwitches ?? new StarSmithEffectSwitches());
 
     /// <inheritdoc />
     public object CreateDefaultConfig() => new StarSmithingConfiguration();
@@ -148,6 +178,7 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
         }
 
         attributes.ItemPowerUps.Add(item, player.GameContext.ItemPowerUpFactory.GetPowerUps(item, attributes).ToList());
+        StarSmithKinship.Refresh(player);
     }
 
     /// <summary>
@@ -164,7 +195,14 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
             return;
         }
 
-        var records = (await player.PersistenceContext.GetItemCustomizationsAsync(items.Select(i => i.Id).ToList()).ConfigureAwait(false))
+        var all = await player.PersistenceContext.GetItemCustomizationsAsync(items.Select(i => i.Id).ToList()).ConfigureAwait(false);
+        foreach (var (_, id) in items)
+        {
+            // Every carried item is known for the equip checks: freed or not (PR 7c).
+            StarSmithFreedom.Set(id, all.Any(r => r.ItemId == id && r.Freed));
+        }
+
+        var records = all
             .Where(r => !string.IsNullOrEmpty(r.Boosts) || !string.IsNullOrEmpty(r.Layers))
             .ToDictionary(r => r.ItemId);
         foreach (var (item, id) in items.Where(i => records.ContainsKey(i.Id)))
@@ -187,6 +225,7 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
             await LoadBoostsAsync(player).ConfigureAwait(false);
             inventory.EquippedItemsChanged += async args =>
             {
+                StarSmithKinship.Refresh(player);
                 if (this.IsHammer(args.Item))
                 {
                     await this.SendStateAsync(player).ConfigureAwait(false);
@@ -244,7 +283,7 @@ public partial class StarSmithingFeaturePlugIn : IFeaturePlugIn, IDisabledByDefa
         {
             await player.InvokeViewPlugInAsync<IStarSmithingViewPlugIn>(p => p.SendDyesAsync(this.Settings.Dyes)).ConfigureAwait(false);
             var found = this.GuidebookOf(player);
-            await player.InvokeViewPlugInAsync<IStarSmithingViewPlugIn>(p => p.SendGuidebookAsync(this.Settings.Recipes.Count, found)).ConfigureAwait(false);
+            await player.InvokeViewPlugInAsync<IStarSmithingViewPlugIn>(p => p.SendGuidebookAsync(this.Recipes.Count, found)).ConfigureAwait(false);
         }
     }
 

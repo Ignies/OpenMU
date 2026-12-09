@@ -389,6 +389,41 @@ public class PlayerInMemoryContext : InMemoryContext, IPlayerContext
     }
 
     /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<FreedItem>> GetFreedItemsAsync(
+        int maximum,
+        CancellationToken cancellationToken = default)
+    {
+        var records = (await this.Provider.GetRepository<ItemCustomization>()
+            .GetAllAsync(cancellationToken)
+            .ConfigureAwait(false))
+            .Where(customization => customization.Freed)
+            .OrderByDescending(customization => customization.FreedAt)
+            .Take(Math.Max(0, maximum))
+            .ToList();
+        var accounts = await this.Provider.GetRepository<Account>().GetAllAsync(cancellationToken).ConfigureAwait(false);
+        var places = new Dictionary<Guid, (DataModel.Entities.Item Item, string? Character, string? Account)>();
+        foreach (var account in accounts)
+        {
+            foreach (var item in account.Vault?.Items ?? [])
+            {
+                places[item.GetId()] = (item, null, account.LoginName);
+            }
+
+            foreach (var character in account.Characters)
+            {
+                foreach (var item in character.Inventory?.Items ?? [])
+                {
+                    places[item.GetId()] = (item, character.Name, null);
+                }
+            }
+        }
+
+        return records.Select(record => places.TryGetValue(record.ItemId, out var place)
+            ? new FreedItem(record, place.Item.Definition?.GetId(), place.Item.Level, place.Character, place.Account)
+            : new FreedItem(record, null, null, null, null)).ToList();
+    }
+
+    /// <inheritdoc />
     public async ValueTask<IReadOnlyList<CharacterSummary>> GetCharacterRankingAsync(
         Guid levelAttributeId,
         Guid masterLevelAttributeId,

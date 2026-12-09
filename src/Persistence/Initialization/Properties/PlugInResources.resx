@@ -810,6 +810,12 @@
   <data name="AddStarSmithSystemEffectsUpdatePlugIn_Description" xml:space="preserve">
     <value>This update adds the 31 Star Smithing constellations that need new systems (numbers 269 to 321: reach, expanse, volley, lingering, pull and focus; the control effects; the summons; skystep, waterstride, homeward and trailblazer; the six cosmetics), each with its shape and effect, and any other default effect constellation a world lacks. Control and summoning stay off until the world turns them on; the cosmetics are on. Recipes the operator made or changed stay; a number already taken is never overwritten.</value>
   </data>
+  <data name="AddStarSmithFreedomUpdatePlugIn_Name" xml:space="preserve">
+    <value>Add the Star Smith constellations of Freedom and binding</value>
+  </data>
+  <data name="AddStarSmithFreedomUpdatePlugIn_Description" xml:space="preserve">
+    <value>This update adds the 5 Star Smithing constellations of the item itself (numbers 223 to 227: Freedom, which lifts the class lock at Lustre or better; Lightness, Endurance, Steadfast and Kinship), each with its shape and effect, and any other default effect constellation a world lacks. Freedom stays off until the world turns it on; binding is on. Recipes the operator made or changed stay; a number already taken is never overwritten.</value>
+  </data>
   <data name="AddSeason21NewPowerUpdatePlugIn_Name" xml:space="preserve">
     <value>Add the New Power of Season 21</value>
   </data>

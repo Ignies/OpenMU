@@ -151,7 +151,7 @@ public partial class StarSmithingFeaturePlugIn
     /// <returns>The rows.</returns>
     internal IReadOnlyList<StarSmithGuidebookEntry> GuidebookOf(Player player)
     {
-        var recipes = this.Settings.Recipes.OrderBy(r => r.Number).ToList();
+        var recipes = this.Recipes.OrderBy(r => r.Number).ToList();
         var found = StarSmithGuidebook.Parse(player.SelectedCharacter?.StarSmithGuidebook);
         var seen = StarSmithGuidebook.Seen(player.SelectedCharacter?.StarSmithGuidebook);
         var rows = recipes
@@ -314,7 +314,7 @@ public partial class StarSmithingFeaturePlugIn
             .ToList();
 
         // No fitting constellation is no refusal: nothing can match and a seal attunes (design section 3).
-        var candidates = StarSmithRecipes.Candidates(this.Settings.Recipes, target, counts);
+        var candidates = StarSmithRecipes.Candidates(this.Recipes, target, counts);
         var level = Math.Clamp((int)(player.SelectedCharacter?.StarSmithLevel ?? 1), 1, StarSmithLevels.Maximum);
         var beat = this.ForgeBeat;
 
@@ -404,8 +404,17 @@ public partial class StarSmithingFeaturePlugIn
                     roll = StarSmithOutcomes.Roll(StarSmithOutcomes.Attunement(attempt.AttunementStat), result.Rarity, factor, attempt.Seed, this.Settings.Balance);
                 }
 
+                // Freedom (PR 7c): a seal at Lustre or better frees a class-locked item; nothing a smith does undoes it.
+                var classLocked = item?.Definition is { } definition && StarSmithFreedom.IsClassLocked(definition, player.GameContext.Configuration.CharacterClasses);
+                var freed = StarSmithFreedom.FreedAfterSeal(existing?.Freed ?? false, this.Effects, result.Layers, classLocked);
                 await SaveAsync(player, attempt.ItemId, existing, c =>
                 {
+                    if (freed && !c.Freed)
+                    {
+                        c.Freed = true;
+                        c.FreedAt = DateTime.UtcNow;
+                    }
+
                     c.Rarity = (byte)result.Rarity;
                     c.Layers = StarSmithLayers.Format(result.Layers);
                     c.SmithLevel = smithLevel;
@@ -414,6 +423,7 @@ public partial class StarSmithingFeaturePlugIn
                         c.Boosts = StarSmithBoosts.Format(roll.Boosts);
                     }
                 }).ConfigureAwait(false);
+                StarSmithFreedom.Set(attempt.ItemId, freed);
                 ApplyBoosts(player, item, attempt.ItemId, roll?.Boosts ?? StarSmithBoosts.Parse(existing?.Boosts), result.Layers);
 
                 await player.ForEachWorldObserverAsync<IStarSmithingViewPlugIn>(p => p.SendAnimationAsync(player, StarSmithAction.Forge, Strikes), true).ConfigureAwait(false);
@@ -429,6 +439,7 @@ public partial class StarSmithingFeaturePlugIn
                     c.Layers = null;
                     c.SmithLevel = 0;
                 }).ConfigureAwait(false);
+                StarSmithFreedom.Set(attempt.ItemId, existing.Freed);
                 ApplyBoosts(player, item, attempt.ItemId, [], []);
                 break;
             case StarSmithForgeOutcome.Cracked when result.Fail == StarSmithOnFail.ItemDestroyed && item is not null:

@@ -92,6 +92,7 @@ public class ItemCustomizationFeaturePlugIn : IFeaturePlugIn, IDisabledByDefault
             var entry = new ItemCustomizationEntryData(storage, objectId, slot, customization)
             {
                 Effects = StarSmithing.StarSmithingFeaturePlugIn.Get(player.GameContext)?.Effects.Of(StarSmithing.StarSmithLayers.Parse(customization.Layers)) ?? [],
+                Freedom = StarSmithing.StarSmithFreedom.FlagsOf(player.GameContext, customization),
             };
             await player.InvokeViewPlugInAsync<IItemCustomizationViewPlugIn>(p => p.SendDetailAsync(entry)).ConfigureAwait(false);
         }
@@ -150,7 +151,10 @@ public class ItemCustomizationFeaturePlugIn : IFeaturePlugIn, IDisabledByDefault
     {
         var items = await ItemCustomizationCollector.CollectAsync(player, asks).ConfigureAwait(false);
         var customizations = await this.GetAsync(player, items.Select(i => i.ItemId).Distinct().ToList()).ConfigureAwait(false);
-        var (answer, watched) = ItemCustomizationAnswer.Build(items, customizations);
+        var (built, watched) = ItemCustomizationAnswer.Build(items, customizations);
+
+        // A freed item (Star Smithing PR 7c) says whether every class may equip it on this world.
+        var answer = built.Select(e => e.Customization.Freed ? e with { Freedom = StarSmithing.StarSmithFreedom.FlagsOf(player.GameContext, e.Customization) } : e).ToList();
         foreach (var (itemId, storage, objectId) in watched)
         {
             this._watchers.Add(itemId, player, storage, objectId);

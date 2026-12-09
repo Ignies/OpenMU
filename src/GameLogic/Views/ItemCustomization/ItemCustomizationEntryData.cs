@@ -17,4 +17,7 @@ public record ItemCustomizationEntryData(ItemCustomizationStorage Storage, ushor
 {
     /// <summary>Gets the effects of the item's constellation layers, in their order (Star Smithing PR 7b-1); empty while Star Smithing is off.</summary>
     public IReadOnlyList<MUnique.OpenMU.GameLogic.StarSmithing.StarSmithLayerEffect> Effects { get; init; } = [];
+
+    /// <summary>Gets the Freedom flags (Star Smithing PR 7c): 1 freed, 2 in effect on this world.</summary>
+    public byte Freedom { get; init; }
 }

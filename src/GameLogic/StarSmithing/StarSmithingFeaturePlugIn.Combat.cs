@@ -26,5 +26,12 @@ public partial class StarSmithingFeaturePlugIn : IAttackableGotKilledPlugIn, IAt
     public ValueTask AttackableGotKilledAsync(IAttackable killed, IAttacker? killer) => this.Combat.OnKilledAsync(killed, killer);
 
     /// <inheritdoc />
-    public void AttackableMoved(IAttackable attackable) => this.Combat.Moved(attackable);
+    public void AttackableMoved(IAttackable attackable)
+    {
+        this.Combat.Moved(attackable);
+        if (attackable is Player player)
+        {
+            StarSmithKinship.Moved(player);
+        }
+    }
 }

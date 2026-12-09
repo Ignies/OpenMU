@@ -588,6 +588,54 @@ internal class PlayerContext : CachingEntityFrameworkContext, IPlayerContext
     }
 
     /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<FreedItem>> GetFreedItemsAsync(
+        int maximum,
+        CancellationToken cancellationToken = default)
+    {
+        using var l = await this.LockAsync(cancellationToken).ConfigureAwait(false);
+        using (this.RepositoryProvider.ContextStack.UseContext(this))
+        {
+            var records = await this.Context.Set<ItemCustomization>()
+                .AsNoTracking()
+                .Where(customization => customization.Freed)
+                .OrderByDescending(customization => customization.FreedAt)
+                .Take(Math.Max(0, maximum))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+            var itemIds = records.Select(r => r.ItemId).ToList();
+            var items = await this.Context.Set<Item>()
+                .AsNoTracking()
+                .Where(item => itemIds.Contains(item.Id))
+                .Select(item => new { item.Id, item.DefinitionId, item.Level, item.ItemStorageId })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+            var storageIds = items.Select(i => i.ItemStorageId).OfType<Guid>().Distinct().ToList();
+            var characters = await this.Context.Set<Character>()
+                .AsNoTracking()
+                .Where(character => character.InventoryId != null && storageIds.Contains(character.InventoryId.Value))
+                .Select(character => new { character.InventoryId, character.Name })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+            var accounts = await this.Context.Set<Account>()
+                .AsNoTracking()
+                .Where(account => account.VaultId != null && storageIds.Contains(account.VaultId.Value))
+                .Select(account => new { account.VaultId, account.LoginName })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+            return records.Select(record =>
+            {
+                var item = items.FirstOrDefault(i => i.Id == record.ItemId);
+                return new FreedItem(
+                    record,
+                    item?.DefinitionId,
+                    item?.Level,
+                    characters.FirstOrDefault(c => item?.ItemStorageId is { } s && c.InventoryId == s)?.Name,
+                    accounts.FirstOrDefault(a => item?.ItemStorageId is { } s && a.VaultId == s)?.LoginName);
+            }).ToList();
+        }
+    }
+
+    /// <inheritdoc />
     public async ValueTask<IReadOnlyList<CharacterSummary>> GetCharacterRankingAsync(
         Guid levelAttributeId,
         Guid masterLevelAttributeId,

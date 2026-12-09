@@ -78,6 +78,17 @@ public class ItemCustomization
     public DateTime? LockedAt { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the item is freed (Star Smithing PR 7c, Freedom): where Freedom is in
+    /// effect, every class may equip it. Only an admin's revoke clears it.
+    /// </summary>
+    public bool Freed { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the item was freed.
+    /// </summary>
+    public DateTime? FreedAt { get; set; }
+
+    /// <summary>
     /// Gets or sets who made the customisation (an account, a delivery, a smith).
     /// </summary>
     public string? CreatedBy { get; set; }

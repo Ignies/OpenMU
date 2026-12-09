@@ -830,7 +830,7 @@
           <Index>8</Index>
           <Type>Byte</Type>
           <Name>Flags</Name>
-          <Description>1 look, 2 name, 4 lore waiting (ask ItemCustomizationDetailRequest), 8 aura, 16 particles, 32 boosts waiting (ask ItemCustomizationDetailRequest as for the lore).</Description>
+          <Description>1 look, 2 name, 4 lore waiting (ask ItemCustomizationDetailRequest), 8 aura, 16 particles, 32 boosts waiting (ask ItemCustomizationDetailRequest as for the lore), 64 constellation layers waiting (the same), 128 freed and Freedom in effect on this world (every class may equip it here).</Description>
         </Field>
         <Field>
           <Index>9</Index>
@@ -1915,7 +1915,7 @@
       <Code>EE</Code>
       <SubCode>36</SubCode>
       <Name>ItemCustomizationDetail</Name>
-      <Length>640</Length>
+      <Length>641</Length>
       <Direction>ServerToClient</Direction>
       <SentWhen>The answer to ItemCustomizationDetailRequest.</SentWhen>
       <CausedReaction>The client shows the item's lore, and a smithed item's boosts and smith level, in its tooltip.</CausedReaction>
@@ -1985,6 +1985,12 @@
           <Name>Effects</Name>
           <Description>The layers' effects (Star Smithing PR 7b-1), 4 x 10 bytes in the order of the layers: kind (0 none), flags (1 in effect), the value against monsters and against players (times 100, 32-bit little endian each); unused zero.</Description>
           <Length>40</Length>
+        </Field>
+        <Field>
+          <Index>640</Index>
+          <Type>Byte</Type>
+          <Name>Freedom</Name>
+          <Description>Star Smithing PR 7c: 1 the item is freed (its record), 2 Freedom is in effect on this world, so every class may equip it here; 0 not freed.</Description>
         </Field>
       </Fields>
     </Packet>

@@ -43,6 +43,12 @@ public class StarSmithEffectSwitches
     /// <summary>Gets or sets a value indicating whether control acts on players on this world (PR 7b-3).</summary>
     public bool ControlPvp { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether Freedom exists on this world (PR 7c); off, freed items keep their lock.</summary>
+    public bool Freedom { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the binding rules work (PR 7c).</summary>
+    public bool Binding { get; set; } = true;
+
     /// <summary>
     /// Whether a category is on.
     /// </summary>
@@ -60,6 +66,8 @@ public class StarSmithEffectSwitches
         StarSmithEffectCategory.Control => this.Control,
         StarSmithEffectCategory.Summoning => this.Summoning,
         StarSmithEffectCategory.Cosmetic => this.Cosmetic,
+        StarSmithEffectCategory.Freedom => this.Freedom,
+        StarSmithEffectCategory.Binding => this.Binding,
         _ => false,
     };
 
@@ -82,6 +90,8 @@ public class StarSmithEffectSwitches
             case StarSmithEffectCategory.Control: this.Control = on; break;
             case StarSmithEffectCategory.Summoning: this.Summoning = on; break;
             case StarSmithEffectCategory.Cosmetic: this.Cosmetic = on; break;
+            case StarSmithEffectCategory.Freedom: this.Freedom = on; break;
+            case StarSmithEffectCategory.Binding: this.Binding = on; break;
             default: break;
         }
     }

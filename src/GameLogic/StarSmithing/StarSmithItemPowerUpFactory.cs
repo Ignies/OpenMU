@@ -78,6 +78,20 @@ public sealed class StarSmithItemPowerUpFactory(IItemPowerUpFactory inner, Func<
         => inner.GetSetPowerUps(equippedItems, attributeSystem, gameConfiguration);
 
     /// <summary>
+    /// The pool attribute of a boost stat (Kinship puts a share into a receiver's pools, PR 7c).
+    /// </summary>
+    /// <param name="stat">The stat.</param>
+    /// <param name="pvp">Whether the pool against players.</param>
+    /// <returns>The pool.</returns>
+    internal static AttributeDefinition PoolOf(StarSmithBoostStat stat, bool pvp) => Pools[(int)stat, pvp ? 1 : 0];
+
+    /// <summary>
+    /// Feeds the boost pools of an attribute system into their attributes through the total caps, once.
+    /// </summary>
+    /// <param name="attributeSystem">The attribute system.</param>
+    internal void EnsureBridged(AttributeSystem attributeSystem) => this.Bridge(attributeSystem);
+
+    /// <summary>
     /// Per kind and context, the sum of an item's layers whose effect is on.
     /// </summary>
     private static Dictionary<(StarSmithEffectKind Kind, bool Pvp), double> Sums(StarSmithEffectTable table, IReadOnlyList<StarSmithLayer> layers)
